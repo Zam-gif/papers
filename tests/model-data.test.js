@@ -56,7 +56,7 @@ class Element {
   setSelectionRange(start, end, direction = 'none') { this.selectionStart = start; this.selectionEnd = end; this.selectionDirection = direction; }
   click() { this.fire('click'); }
   matches(selector) {
-    const tag = selector.match(/^[a-z]+/);
+    const tag = selector.match(/^[a-z][a-z0-9-]*/);
     const className = selector.match(/\.([\w-]+)/);
     return (!tag || this.tagName === tag[0])
       && (!className || this.className.split(' ').includes(className[1]))
@@ -99,6 +99,10 @@ function open(raw = null, faults = {}) {
     body: new Element('body'),
   };
   document.activeElement = document.body;
+  document.createElementNS = (namespace, tag) => {
+    assert.equal(namespace, 'http://www.w3.org/2000/svg');
+    return document.createElement(tag);
+  };
   // Структура берётся из реального HTML: проверяем и оболочку, и вложенность форм.
   // Это упрощённая модель узлов, а не браузерная проверка CSS/геометрии.
   const markup = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');

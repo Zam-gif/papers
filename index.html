@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Библиотека — Research Paper Tracker</title>
+  <title>Обзор — Research Paper Tracker</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -15,7 +15,11 @@
         <div><p class="sidebar-name">Research Paper<br>Tracker</p><p class="sidebar-caption">Рабочая среда исследователя</p></div>
       </div>
       <nav class="app-navigation" aria-label="Основная навигация">
-        <button id="nav-library" class="nav-item" type="button" aria-current="page" aria-controls="library-view">
+        <button id="nav-dashboard" class="nav-item" type="button" aria-current="page" aria-controls="dashboard-view">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><path d="M3 3h7v7H3zM14 3h7v11h-7zM3 14h7v7H3zM14 18h7v3h-7z"/></svg>
+          <span>Обзор</span>
+        </button>
+        <button id="nav-library" class="nav-item" type="button" aria-controls="library-view">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><path d="M4 4h5v16H4zM10 4h5v16h-5zM16 5l4-1 3 15-4 1z"/></svg>
           <span>Библиотека</span>
         </button>
@@ -27,12 +31,40 @@
         <div><p class="app-name">Research Paper Tracker</p><p class="topbar-caption">Публикации, чтение и научные записи</p></div>
         <button id="add-paper-shortcut" class="btn add-paper-shortcut" type="button" aria-controls="paper-form"><span aria-hidden="true">＋</span> Добавить статью</button>
       </header>
-      <main id="main-content" class="page" tabindex="-1" aria-labelledby="library-heading">
-        <section id="library-view" class="app-view" aria-labelledby="library-heading">
+      <main id="main-content" class="page" tabindex="-1" aria-labelledby="dashboard-heading">
+        <section id="dashboard-view" class="app-view" aria-labelledby="dashboard-heading">
+          <header class="header">
+            <p class="eyebrow">Исследовательская работа</p>
+            <h1 id="dashboard-heading" tabindex="-1">Обзор</h1>
+            <p class="lead">Ваша библиотека и прогресс чтения. Все показатели — по сохранённым публикациям.</p>
+            <p id="dashboard-navigation-message" class="record-help" role="status"></p>
+          </header>
+          <p id="dashboard-error" class="card dashboard-error" role="alert" hidden></p>
+          <div id="dashboard-content" class="dashboard-content">
+            <dl id="dashboard-metrics" class="dashboard-metrics" aria-label="Показатели библиотеки"></dl>
+            <section class="card dashboard-progress" aria-labelledby="progress-heading">
+              <div class="progress-heading"><h2 id="progress-heading">Прогресс чтения</h2><p id="reading-percent" class="progress-percent"></p></div>
+              <progress id="reading-progress" max="100" value="0" aria-labelledby="progress-heading" aria-describedby="reading-progress-text"></progress>
+              <p id="reading-progress-text" class="record-help"></p>
+            </section>
+            <div class="dashboard-charts">
+              <figure class="card dashboard-chart"><figcaption><h2 id="status-chart-heading">Статусы чтения</h2></figcaption><div id="status-chart" class="chart-body"></div></figure>
+              <figure class="card dashboard-chart"><figcaption><h2 id="year-chart-heading">Публикации по годам</h2></figcaption><div id="year-chart" class="chart-body"></div></figure>
+              <figure class="card dashboard-chart"><figcaption><h2 id="category-chart-heading">Категории исследований</h2></figcaption><div id="category-chart" class="chart-body"></div></figure>
+            </div>
+            <section class="card dashboard-recent" aria-labelledby="recent-heading">
+              <div class="panel-heading"><h2 id="recent-heading">Последние публикации</h2><p>Пять последних добавленных источников.</p></div>
+              <p id="recent-empty" class="record-help">Пока нет публикаций. Добавьте первую статью.</p>
+              <ul id="recent-publications" class="recent-list"></ul>
+            </section>
+          </div>
+        </section>
+        <section id="library-view" class="app-view" aria-labelledby="library-heading" hidden>
           <header class="header">
             <p class="eyebrow">Рабочая область</p>
             <h1 id="library-heading" tabindex="-1">Библиотека</h1>
             <p class="lead">Источники для вашей научной работы. От чтения — к собственным выводам.</p>
+            <p id="library-navigation-message" class="record-help" role="status"></p>
           </header>
           <div class="library-workspace">
             <section class="card add-paper-panel" aria-labelledby="add-paper-heading">

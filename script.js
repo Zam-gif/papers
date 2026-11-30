@@ -14,7 +14,7 @@ const DEFAULT_STATUS = 'toread';
 
 // Реестр разделов оболочки. Будущие разделы не имеют DOM и пунктов-заглушек.
 const APP_SECTIONS = Object.freeze({
-  dashboard: Object.freeze({ label: 'Обзор', available: false }),
+  dashboard: Object.freeze({ label: 'Обзор', available: true, viewId: 'dashboard-view', headingId: 'dashboard-heading', navId: 'nav-dashboard' }),
   library: Object.freeze({ label: 'Библиотека', available: true, viewId: 'library-view', headingId: 'library-heading', navId: 'nav-library' }),
   reading: Object.freeze({ label: 'Список чтения', available: false }),
   notes: Object.freeze({ label: 'Заметки и цитаты', available: false }),
@@ -22,7 +22,8 @@ const APP_SECTIONS = Object.freeze({
   export: Object.freeze({ label: 'Экспорт', available: false }),
   settings: Object.freeze({ label: 'Настройки', available: false }),
 });
-let activeSection = 'library';
+let activeSection = 'dashboard';
+const dashboardNav = document.getElementById('nav-dashboard');
 const libraryNav = document.getElementById('nav-library');
 const addPaperShortcut = document.getElementById('add-paper-shortcut');
 
@@ -30,14 +31,15 @@ function navigateToSection(sectionId, focusHeading = true) {
   if (!Object.prototype.hasOwnProperty.call(APP_SECTIONS, sectionId)) return false;
   const section = APP_SECTIONS[sectionId];
   if (!section.available) return false;
-  // Повторное открытие текущей библиотеки не сбрасывает редактор и условия.
+  // Разделы лишь скрываются: редактор, формы и черновики остаются в тех же узлах.
   if (sectionId !== activeSection) {
-    if (!mayDiscardEditor()) return false;
-    closeEditor(false);
     document.getElementById(APP_SECTIONS[activeSection].viewId).hidden = true;
   }
   activeSection = sectionId;
   document.getElementById(section.viewId).hidden = false;
+  document.getElementById('main-content').setAttribute('aria-labelledby', section.headingId);
+  document.title = `${section.label} — Research Paper Tracker`;
+  if (sectionId === 'dashboard') renderDashboard();
   for (const [id, entry] of Object.entries(APP_SECTIONS)) {
     if (!entry.available) continue;
     const navigationItem = document.getElementById(entry.navId);
@@ -94,6 +96,241 @@ const defaultConditionValue = (input) => input === sortSelect ? DEFAULT_SORT : '
 // Условия — состояние текущего сеанса, при новом запуске начинаем со всей библиотеки.
 conditionInputs.forEach((input) => { input.value = defaultConditionValue(input); });
 const acceptedConditions = new Map(conditionInputs.map((input) => [input, input.value]));
+
+// Только производные данные: вычисления не изменяют papers и не пишут в хранилище.
+function dashboardSummary(records) {
+  const statuses = { toread: 0, reading: 0, done: 0 };
+  const years = new Map();
+  const categories = new Map();
+  let notes = 0;
+  let quotes = 0;
+  let missingYear = 0;
+  for (const paper of records) {
+    statuses[paper.status]++;
+    if (paper.conclusions.trim()) notes++;
+    quotes += paper.quotes.length;
+    if (paper.year === null) missingYear++;
+    else years.set(paper.year, (years.get(paper.year) || 0) + 1);
+    const key = categoryKey(paper.category);
+    if (!categories.has(key)) categories.set(key, {
+      key, label: key === 'missing' ? 'Без категории (не указана)' : paper.category.trim(), count: 0,
+    });
+    categories.get(key).count++;
+  }
+  return {
+    total: records.length, statuses, notes, quotes,
+    categoryCount: [...categories.keys()].filter((key) => key !== 'missing').length,
+    progress: records.length ? Math.round(statuses.done / records.length * 100) : 0,
+    years: [...years].sort((a, b) => a[0] - b[0]).map(([year, count]) => ({ label: String(year), count })),
+    missingYear,
+    categories: [...categories.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'ru', { sensitivity: 'base' })),
+    recent: records.map((paper, index) => ({ paper, index }))
+      .sort((a, b) => b.paper.addedAt - a.paper.addedAt || a.index - b.index).slice(0, 5).map(({ paper }) => paper),
+  };
+}
+
+function dashboardElement(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = String(text);
+  return element;
+}
+
+function chartSvg(tag, attributes = {}, text) {
+  const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+  if (text !== undefined) element.textContent = String(text);
+  return element;
+}
+
+function chartTable(rows, label) {
+  const details = dashboardElement('details', 'chart-data');
+  details.append(dashboardElement('summary', '', 'Все значения'));
+  const table = dashboardElement('table', 'chart-table');
+  table.append(dashboardElement('caption', '', label));
+  const head = dashboardElement('thead');
+  const headings = dashboardElement('tr');
+  for (const title of ['Группа', 'Статей']) {
+    const th = dashboardElement('th', '', title); th.setAttribute('scope', 'col'); headings.append(th);
+  }
+  head.append(headings);
+  const body = dashboardElement('tbody');
+  for (const row of rows) {
+    const tr = dashboardElement('tr');
+    const name = dashboardElement('th', '', row.label); name.setAttribute('scope', 'row');
+    tr.append(name, dashboardElement('td', '', row.count)); body.append(tr);
+  }
+  table.append(head, body); details.append(table);
+  return details;
+}
+
+function renderStatusChart(summary) {
+  const host = document.getElementById('status-chart');
+  const svg = chartSvg('svg', { viewBox: '0 0 160 160', class: 'status-donut', 'aria-hidden': 'true', focusable: 'false' });
+  const circumference = 2 * Math.PI * 56;
+  svg.append(chartSvg('circle', { cx: 80, cy: 80, r: 56, class: 'donut-track' }));
+  let offset = 0;
+  const legend = dashboardElement('ul', 'chart-legend');
+  for (const [key, label] of Object.entries(STATUSES)) {
+    const count = summary.statuses[key];
+    if (count) {
+      const length = count / summary.total * circumference;
+      svg.append(chartSvg('circle', { cx: 80, cy: 80, r: 56, class: `donut-segment chart-${key}`,
+        'stroke-dasharray': `${length} ${circumference - length}`, 'stroke-dashoffset': -offset,
+        transform: 'rotate(-90 80 80)' }));
+      offset += length;
+    }
+    const row = dashboardElement('li', `legend-${key}`);
+    const percent = summary.total ? Math.round(count / summary.total * 100) : 0;
+    row.append(dashboardElement('span', '', label), dashboardElement('strong', '', `${count} · ${percent}%`));
+    legend.append(row);
+  }
+  svg.append(chartSvg('text', { x: 80, y: 87, 'text-anchor': 'middle', class: 'donut-total' }, summary.total));
+  host.replaceChildren(svg, legend);
+  if (!summary.total) host.append(dashboardElement('p', 'record-help', 'Пока нет публикаций.'));
+}
+
+function renderYearChart(summary) {
+  const host = document.getElementById('year-chart');
+  const all = [...summary.years];
+  if (summary.missingYear) all.push({ label: 'Год не указан', count: summary.missingYear });
+  host.replaceChildren();
+  if (!summary.total) { host.append(dashboardElement('p', 'record-help', 'Пока нет публикаций.')); return; }
+  const shown = summary.years.slice(-12);
+  if (summary.years.length > 12) host.append(dashboardElement('p', 'record-help', 'На диаграмме — последние 12 годов. Полные данные в таблице.'));
+  if (summary.missingYear) shown.push({ label: 'Без года', count: summary.missingYear });
+  const width = Math.max(300, shown.length * 46);
+  const svg = chartSvg('svg', { viewBox: `0 0 ${width} 165`, class: 'year-bars', 'aria-hidden': 'true', focusable: 'false' });
+  const max = Math.max(...shown.map((row) => row.count));
+  const slot = width / shown.length;
+  shown.forEach((row, index) => {
+    const height = row.count / max * 90;
+    const x = slot * (index + .5);
+    svg.append(chartSvg('rect', { x: x - slot * .29, y: 125 - height, width: slot * .58, height, rx: 3, class: 'chart-bar' }),
+      chartSvg('text', { x, y: 115 - height, 'text-anchor': 'middle', class: 'bar-number' }, row.count),
+      chartSvg('text', { x, y: 150, 'text-anchor': 'middle', class: 'bar-label' }, row.label));
+  });
+  host.append(svg, chartTable(all, 'Публикации по всем годам'));
+}
+
+function renderCategoryChart(summary) {
+  const host = document.getElementById('category-chart');
+  host.replaceChildren();
+  if (!summary.total) { host.append(dashboardElement('p', 'record-help', 'Пока нет публикаций.')); return; }
+  const rows = summary.categories.slice(0, 8);
+  if (summary.categories.length > 8) {
+    rows.push({ label: 'Другие (остальные категории)', count: summary.categories.slice(8).reduce((sum, row) => sum + row.count, 0) });
+    host.append(dashboardElement('p', 'record-help', 'Восемь крупнейших групп и сумма остальных. Полные данные в таблице.'));
+  }
+  const list = dashboardElement('ul', 'category-bars');
+  const max = Math.max(...rows.map((row) => row.count));
+  for (const row of rows) {
+    const item = dashboardElement('li');
+    const label = dashboardElement('div', 'category-bar-label');
+    label.append(dashboardElement('span', '', row.label), dashboardElement('strong', '', row.count));
+    const svg = chartSvg('svg', { viewBox: '0 0 100 6', preserveAspectRatio: 'none', 'aria-hidden': 'true', focusable: 'false' });
+    svg.append(chartSvg('rect', { width: 100, height: 6, rx: 3, class: 'chart-track' }),
+      chartSvg('rect', { width: row.count / max * 100, height: 6, rx: 3, class: 'chart-bar' }));
+    item.append(label, svg); list.append(item);
+  }
+  host.append(list, chartTable(summary.categories, 'Публикации по всем категориям'));
+}
+
+function metricIcon(key) {
+  const paths = {
+    total: 'M4 4h6v16H4zM14 4h6v16h-6z',
+    toread: 'M6 3h12v18l-6-4-6 4z',
+    reading: 'M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14',
+    done: 'M5 12l4 4L19 6M20 12v8H4V4h10',
+    categories: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+    notes: 'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',
+    quotes: 'M4 6h6v7H6l-2 5v-5zM14 6h6v7h-4l-2 5v-5z',
+    progress: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  };
+  const svg = chartSvg('svg', { viewBox: '0 0 24 24', class: 'metric-icon', fill: 'none',
+    stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+    'aria-hidden': 'true', focusable: 'false' });
+  svg.append(chartSvg('path', { d: paths[key] }));
+  return svg;
+}
+
+let lastDashboardPapers = null;
+function renderDashboard() {
+  const error = document.getElementById('dashboard-error');
+  error.hidden = !storageReadFailed;
+  document.getElementById('dashboard-content').hidden = storageReadFailed;
+  if (storageReadFailed) { error.textContent = `Данные библиотеки недоступны. ${STORAGE_READ_ERROR}`; return; }
+  // Поиски, смена раздела и ввод черновиков не пересоздают содержимое обзора.
+  if (lastDashboardPapers === papers) return;
+  lastDashboardPapers = papers;
+  const summary = dashboardSummary(papers);
+  const metrics = document.getElementById('dashboard-metrics');
+  metrics.replaceChildren();
+  for (const [key, label, value] of [
+    ['total', 'Всего публикаций', summary.total], ['toread', 'Прочитать', summary.statuses.toread],
+    ['reading', 'Читаю', summary.statuses.reading], ['done', 'Прочитано', summary.statuses.done],
+    ['categories', 'Научные категории', summary.categoryCount], ['notes', 'Сохранённые заметки', summary.notes],
+    ['quotes', 'Сохранённые цитаты', summary.quotes], ['progress', 'Прогресс чтения', `${summary.progress}%`],
+  ]) {
+    const tile = dashboardElement('div', `card metric-card metric-${key}`);
+    tile.dataset.metric = key;
+    const title = dashboardElement('dt');
+    title.append(dashboardElement('span', '', label), metricIcon(key));
+    tile.append(title, dashboardElement('dd', '', value)); metrics.append(tile);
+  }
+  document.getElementById('reading-percent').textContent = `${summary.progress}%`;
+  document.getElementById('reading-progress').value = summary.progress;
+  document.getElementById('reading-progress-text').textContent = `Прочитано ${summary.statuses.done} из ${summary.total} статей`;
+  renderStatusChart(summary); renderYearChart(summary); renderCategoryChart(summary);
+  const recent = document.getElementById('recent-publications');
+  recent.replaceChildren();
+  document.getElementById('recent-empty').hidden = summary.total > 0;
+  for (const paper of summary.recent) {
+    const item = dashboardElement('li', 'recent-paper'); item.dataset.id = paper.id;
+    const body = dashboardElement('div', 'recent-description');
+    body.append(dashboardElement('h3', '', paper.title));
+    if (paper.authors) body.append(dashboardElement('p', 'paper-meta', paper.authors));
+    body.append(dashboardElement('p', 'paper-meta', `${paper.year ?? 'Год не указан'} · ${paper.journal || 'Журнал не указан'}`));
+    body.append(dashboardElement('p', 'paper-meta', `Добавлено: ${formatDate(paper.addedAt)}`));
+    const status = dashboardElement('span', 'recent-status', STATUSES[paper.status]); status.dataset.status = paper.status;
+    const button = dashboardElement('button', 'btn btn-secondary', 'Показать в библиотеке'); button.type = 'button';
+    button.setAttribute('aria-label', `Показать в библиотеке: ${paper.title}`);
+    button.addEventListener('click', () => showPaperInLibrary(paper.id));
+    const actions = dashboardElement('div', 'recent-actions'); actions.append(status, button);
+    item.append(body, actions); recent.append(item);
+  }
+}
+
+function showPaperInLibrary(id) {
+  const paper = papers.find((entry) => entry.id === id);
+  if (!paper) return false;
+  const message = document.getElementById('dashboard-navigation-message');
+  let reset = false;
+  if (!matchesSearch(paper, searchCriteria()) || !matchesFilters(paper)) {
+    if (!confirm('Сбросить поиск, фильтры и сортировку, чтобы показать статью?')) return false;
+    // Согласие на отбор не заменяет отдельное согласие на сброс правок.
+    // Ни условия, ни DOM не меняются, пока оба необходимых решения не приняты.
+    if (!mayDiscardEditor()) return false;
+    closeEditor(false);
+    for (const input of conditionInputs) {
+      input.value = defaultConditionValue(input);
+      acceptedConditions.set(input, input.value);
+    }
+    updateRecordsView();
+    reset = true;
+  }
+  message.textContent = '';
+  navigateToSection('library', false);
+  document.getElementById('library-navigation-message').textContent = reset ? 'Отбор сброшен, чтобы показать статью.' : '';
+  const item = [...list.children].find((entry) => entry.dataset.id === id);
+  for (const entry of list.children) delete entry.dataset.navigationTarget;
+  item.dataset.navigationTarget = 'true';
+  const heading = item.querySelector('.paper-title');
+  heading.setAttribute('tabindex', '-1');
+  heading.scrollIntoView({ block: 'start', behavior: 'auto' });
+  heading.focus({ preventScroll: true });
+  return true;
+}
 
 function categoryKey(category) {
   const name = category.trim().toLocaleLowerCase('ru');
@@ -468,6 +705,7 @@ function updateRecordsView() {
   downloadButton.disabled = !available;
   downloadHelp.textContent = available ? 'Скачивание в формате TXT.' : 'Пока нет сохранённых записей.';
   downloadMessage.textContent = '';
+  renderDashboard();
 }
 
 function renderQuote(quote, paper, quoteList, status) {
@@ -915,6 +1153,7 @@ downloadButton.addEventListener('click', () => {
 });
 
 libraryNav.addEventListener('click', () => navigateToSection('library'));
+dashboardNav.addEventListener('click', () => navigateToSection('dashboard'));
 addPaperShortcut.addEventListener('click', focusAddPaperForm);
 
 render();

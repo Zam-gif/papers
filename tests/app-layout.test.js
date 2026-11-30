@@ -12,7 +12,11 @@ function fixture() {
   return [extended(), { ...extended(), id: 'paper-B', title: 'CRISPR-Cas9', doi: '10.1126/science.1225829',
     year: 2012, journal: 'Science', category: 'Биология', quotes: [], conclusions: 'Нужно больше данных', status: 'done' }];
 }
-function library(faults = {}) { return open(JSON.stringify(fixture()), faults); }
+function library(faults = {}) {
+  const app = open(JSON.stringify(fixture()), faults);
+  app.eval("navigateToSection('library', false)");
+  return app;
+}
 function card(app, id = 'paper-A') { return app.elements.list.children.find((item) => item.dataset.id === id); }
 function edit(app) {
   card(app).querySelector('.paper-actions').children.find((item) => item.textContent === 'Редактировать').fire('click');
@@ -35,10 +39,10 @@ function run() {
     try { action(); results.push({ name, passed: true }); }
     catch (error) { results.push({ name, passed: false, error: error.stack }); }
   };
-  test('semantic shell has one main, one h1, labelled aside/nav and native skip link', () => {
+  test('semantic shell has one main, one visible h1, labelled aside/nav and native skip link', () => {
     const app = library(); const nodes = descendants(app.eval('document.body'));
     assert.equal(nodes.filter((item) => item.tagName === 'main').length, 1);
-    assert.equal(nodes.filter((item) => item.tagName === 'h1').length, 1);
+    assert.equal(nodes.filter((item) => item.tagName === 'h1' && !item.closest('.app-view').hidden).length, 1);
     assert.equal(app.elements['library-heading'].textContent.trim(), 'Библиотека');
     assert.equal(app.elements['main-content'].attributes.tabindex, '-1');
     assert.equal(app.elements['main-content'].attributes['aria-labelledby'], 'library-heading');
@@ -57,20 +61,21 @@ function run() {
     assert.equal(card(app).querySelector('.notes-form').closest('main'), app.elements['main-content']);
     assert.equal(app.elements['paper-form'].closest('.add-paper-panel').className, 'card add-paper-panel');
   });
-  test('only implemented Library navigation is present, without disabled/decorative future buttons', () => {
+  test('only implemented Dashboard and Library navigation is present, without decorative future buttons', () => {
     const app = library(); const nav = app.elements['nav-library'].parentElement;
-    assert.equal(nav.tagName, 'nav'); assert.equal(nav.children.length, 1);
-    assert.equal(nav.children[0], app.elements['nav-library']);
+    assert.equal(nav.tagName, 'nav'); assert.equal(nav.children.length, 2);
+    assert.equal(nav.children[0], app.elements['nav-dashboard']);
+    assert.equal(nav.children[1], app.elements['nav-library']);
     assert.equal(app.elements['nav-library'].attributes.type, 'button');
     assert.equal(app.elements['nav-library'].attributes['aria-current'], 'page');
     assert.equal(app.elements['nav-library'].attributes['aria-controls'], 'library-view');
-    assert.doesNotMatch(html, /id="(?:nav-dashboard|nav-reading|nav-notes|nav-categories|nav-export|nav-settings|theme-toggle)"/);
+    assert.doesNotMatch(html, /id="(?:nav-reading|nav-notes|nav-categories|nav-export|nav-settings|theme-toggle)"/);
   });
-  test('registry anticipates seven sections but enables only Library', () => {
-    const app = library(); const sections = JSON.parse(app.eval('JSON.stringify(APP_SECTIONS)'));
+  test('registry anticipates seven sections, enables Dashboard and Library and starts in Dashboard', () => {
+    const app = open(); const sections = JSON.parse(app.eval('JSON.stringify(APP_SECTIONS)'));
     assert.deepEqual(Object.keys(sections), ['dashboard', 'library', 'reading', 'notes', 'categories', 'export', 'settings']);
-    assert.deepEqual(Object.keys(sections).filter((id) => sections[id].available), ['library']);
-    assert.equal(app.eval('activeSection'), 'library'); assert.equal(sections.library.navId, 'nav-library');
+    assert.deepEqual(Object.keys(sections).filter((id) => sections[id].available), ['dashboard', 'library']);
+    assert.equal(app.eval('activeSection'), 'dashboard'); assert.equal(sections.library.navId, 'nav-library');
   });
   test('startup reads old/extended records without writing, mutating IDs, notes or unknown fields', () => {
     const raw = JSON.stringify(fixture()); const app = open(raw);
@@ -112,7 +117,14 @@ function run() {
     assert.equal(app.eval('editor'), ed); assert.equal(ed.fields.journal.value, 'Черновик журнала');
     assert.equal(ed.host.hidden, false); assert.equal(app.confirmations.length, 0); assert.equal(app.writes.length, 0);
   });
-  for (const section of ['dashboard', 'reading', 'notes', 'categories', 'export', 'settings', 'missing', '__proto__', 'toString']) {
+  test('Dashboard navigation preserves dirty bibliography in the hidden Library without discarding', () => {
+    const app = library(); const ed = edit(app); ed.fields.title.value = 'Черновик';
+    app.elements['nav-dashboard'].fire('click');
+    assert.equal(app.eval('activeSection'), 'dashboard'); assert.equal(app.eval('editor'), ed);
+    assert.equal(ed.fields.title.value, 'Черновик'); assert.equal(app.elements['library-view'].hidden, true);
+    assert.equal(app.confirmations.length, 0); assert.equal(app.writes.length, 0);
+  });
+  for (const section of ['reading', 'notes', 'categories', 'export', 'settings', 'missing', '__proto__', 'toString']) {
     test(`unimplemented/unknown section ${section} cannot replace the view or discard drafts`, () => {
       const app = library(); const ed = edit(app); ed.fields.title.value = 'Черновик'; const before = app.raw();
       assert.equal(app.eval(`navigateToSection(${JSON.stringify(section)})`), false);
@@ -174,8 +186,8 @@ function run() {
     const app = open(); app.elements['nav-library'].fire('click'); app.elements['add-paper-shortcut'].fire('click');
     assert.deepEqual(app.state(), []); assert.equal(app.elements.list.children.length, 0); assert.equal(app.raw(), null); assert.equal(app.writes.length, 0);
   });
-  test('shell does not add premature Dashboard, table, modal or theme controls/dependencies', () => {
-    assert.doesNotMatch(html, /<dialog\b|<canvas\b|<table\b|id="theme-toggle"|id="dashboard-view"|type="module"|https?:\/\//);
+  test('shell does not add premature library table, modal or theme controls/dependencies', () => {
+    assert.doesNotMatch(html, /<dialog\b|<canvas\b|<table\b|id="theme-toggle"|id="library-table"|type="module"|https?:\/\//);
     assert.equal((html.match(/<script\b/g) || []).length, 1);
     assert.match(html, /<script src="script.js"><\/script>/); assert.match(html, /href="styles.css"/);
     assert.match(css, /color-scheme:\s*light/); assert.doesNotMatch(css, /prefers-color-scheme/);
