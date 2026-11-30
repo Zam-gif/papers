@@ -12,6 +12,53 @@ const STATUSES = {
 };
 const DEFAULT_STATUS = 'toread';
 
+// Реестр разделов оболочки. Будущие разделы не имеют DOM и пунктов-заглушек.
+const APP_SECTIONS = Object.freeze({
+  dashboard: Object.freeze({ label: 'Обзор', available: false }),
+  library: Object.freeze({ label: 'Библиотека', available: true, viewId: 'library-view', headingId: 'library-heading', navId: 'nav-library' }),
+  reading: Object.freeze({ label: 'Список чтения', available: false }),
+  notes: Object.freeze({ label: 'Заметки и цитаты', available: false }),
+  categories: Object.freeze({ label: 'Категории', available: false }),
+  export: Object.freeze({ label: 'Экспорт', available: false }),
+  settings: Object.freeze({ label: 'Настройки', available: false }),
+});
+let activeSection = 'library';
+const libraryNav = document.getElementById('nav-library');
+const addPaperShortcut = document.getElementById('add-paper-shortcut');
+
+function navigateToSection(sectionId, focusHeading = true) {
+  if (!Object.prototype.hasOwnProperty.call(APP_SECTIONS, sectionId)) return false;
+  const section = APP_SECTIONS[sectionId];
+  if (!section.available) return false;
+  // Повторное открытие текущей библиотеки не сбрасывает редактор и условия.
+  if (sectionId !== activeSection) {
+    if (!mayDiscardEditor()) return false;
+    closeEditor(false);
+    document.getElementById(APP_SECTIONS[activeSection].viewId).hidden = true;
+  }
+  activeSection = sectionId;
+  document.getElementById(section.viewId).hidden = false;
+  for (const [id, entry] of Object.entries(APP_SECTIONS)) {
+    if (!entry.available) continue;
+    const navigationItem = document.getElementById(entry.navId);
+    if (id === sectionId) navigationItem.setAttribute('aria-current', 'page');
+    else navigationItem.removeAttribute('aria-current');
+  }
+  if (focusHeading) {
+    const heading = document.getElementById(section.headingId);
+    heading.scrollIntoView({ block: 'start', behavior: 'auto' });
+    heading.focus({ preventScroll: true });
+  }
+  return true;
+}
+
+function focusAddPaperForm() {
+  if (!navigateToSection('library', false)) return;
+  // Сохраняем существующие DOM-узлы: оболочка не рендерит формы/черновики заново.
+  form.scrollIntoView({ block: 'start', behavior: 'auto' });
+  titleInput.focus({ preventScroll: true });
+}
+
 const form = document.getElementById('paper-form');
 const titleInput = document.getElementById('title');
 const doiInput = document.getElementById('doi');
@@ -866,6 +913,9 @@ downloadButton.addEventListener('click', () => {
     if (url) setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 });
+
+libraryNav.addEventListener('click', () => navigateToSection('library'));
+addPaperShortcut.addEventListener('click', focusAddPaperForm);
 
 render();
 if (storageReadFailed) showHint(STORAGE_READ_ERROR);

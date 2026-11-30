@@ -3,19 +3,43 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Статьи для чтения — Research Paper Tracker</title>
+  <title>Библиотека — Research Paper Tracker</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main class="page">
-    <header class="header">
-      <p class="brand">Research Paper Tracker</p>
-      <h1>Статьи для чтения</h1>
-      <p class="lead">Литература к вашей научной статье. Список хранится в этом браузере.</p>
-    </header>
+  <a class="skip-link" href="#main-content">К содержимому</a>
+  <div class="app-shell">
+    <aside class="app-sidebar" aria-label="Рабочая среда исследователя">
+      <div class="sidebar-brand">
+        <span class="brand-mark" aria-hidden="true">RP</span>
+        <div><p class="sidebar-name">Research Paper<br>Tracker</p><p class="sidebar-caption">Рабочая среда исследователя</p></div>
+      </div>
+      <nav class="app-navigation" aria-label="Основная навигация">
+        <button id="nav-library" class="nav-item" type="button" aria-current="page" aria-controls="library-view">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><path d="M4 4h5v16H4zM10 4h5v16h-5zM16 5l4-1 3 15-4 1z"/></svg>
+          <span>Библиотека</span>
+        </button>
+      </nav>
+      <p class="sidebar-note">Личная библиотека<br><span>Данные хранятся в этом браузере</span></p>
+    </aside>
+    <div class="app-main">
+      <header class="app-topbar">
+        <div><p class="app-name">Research Paper Tracker</p><p class="topbar-caption">Публикации, чтение и научные записи</p></div>
+        <button id="add-paper-shortcut" class="btn add-paper-shortcut" type="button" aria-controls="paper-form"><span aria-hidden="true">＋</span> Добавить статью</button>
+      </header>
+      <main id="main-content" class="page" tabindex="-1" aria-labelledby="library-heading">
+        <section id="library-view" class="app-view" aria-labelledby="library-heading">
+          <header class="header">
+            <p class="eyebrow">Рабочая область</p>
+            <h1 id="library-heading" tabindex="-1">Библиотека</h1>
+            <p class="lead">Источники для вашей научной работы. От чтения — к собственным выводам.</p>
+          </header>
+          <div class="library-workspace">
+            <section class="card add-paper-panel" aria-labelledby="add-paper-heading">
+              <div class="panel-heading"><h2 id="add-paper-heading">Добавить статью</h2><p>Сохраните источник и заполните известные сведения.</p></div>
 
-    <form id="paper-form" class="card form" novalidate>
-      <label class="field">
+    <form id="paper-form" class="form" novalidate>
+      <label class="field field-title">
         <span class="label">Название статьи</span>
         <input id="title" type="text" autocomplete="off" placeholder="Deep learning" required aria-describedby="hint">
       </label>
@@ -35,7 +59,7 @@
         <span class="label">Журнал</span>
         <input id="journal" type="text" placeholder="Nature">
       </label>
-      <label class="field">
+      <label class="field field-keywords">
         <span class="label">Ключевые слова <span class="label-note">— через запятую</span></span>
         <input id="keywords" type="text" placeholder="нейросети, обучение">
       </label>
@@ -43,23 +67,34 @@
         <span class="label">Категория исследования</span>
         <input id="category" type="text" placeholder="Искусственный интеллект">
       </label>
-      <p class="record-help">Обязательно только название статьи.</p>
-      <p id="hint" class="hint" role="alert"></p>
-      <button type="submit" class="btn">Добавить</button>
+      <div class="form-footer">
+        <p class="record-help">Обязательно только название статьи.</p>
+        <p id="hint" class="hint" role="alert"></p>
+        <button type="submit" class="btn">Добавить</button>
+      </div>
     </form>
+            </section>
 
-    <section class="papers" aria-labelledby="counter">
+    <section class="papers" aria-labelledby="publications-heading">
+      <div class="library-summary">
+        <p class="eyebrow">Статистика библиотеки</p>
       <h2 id="counter" class="counter">Всего статей: 0</h2>
+      </div>
       <div class="card records-toolbar">
+        <h3 class="toolbar-title">Поиск и отбор</h3>
+        <div class="search-grid">
+          <div class="library-search-field">
         <label class="field" for="library-search">
           <span class="label">Поиск по библиотеке</span>
           <input id="library-search" type="search" autocomplete="off" placeholder="Название, DOI, автор, журнал или ключевое слово" aria-describedby="search-result">
         </label>
-        <button id="clear-library-search" class="btn btn-secondary" type="button">Очистить поиск по библиотеке</button>
+        <button id="clear-library-search" class="btn btn-secondary" type="button" aria-label="Очистить поиск по библиотеке">Очистить</button>
+          </div>
         <label class="field" for="record-search">
           <span class="label">Поиск по записям</span>
           <input id="record-search" type="search" autocomplete="off" placeholder="Слово из вывода или цитаты" aria-describedby="search-result">
         </label>
+        </div>
         <fieldset class="library-filters">
           <legend>Фильтры библиотеки</legend>
           <div class="filter-grid">
@@ -86,7 +121,6 @@
                 <option value="missing">Без категории</option>
               </select>
             </label>
-          </div>
           <label class="field sorting-field" for="library-sort">
             <span class="label">Сортировка</span>
             <select id="library-sort" autocomplete="off" aria-describedby="search-result">
@@ -98,19 +132,29 @@
               <option value="year-asc">Год публикации: от старых к новым</option>
             </select>
           </label>
+          </div>
           <button id="reset-library-filters" class="btn btn-secondary" type="button">Сбросить фильтры и поиск</button>
         </fieldset>
         <p id="search-result" class="record-help" role="status"></p>
-        <button id="download-records" class="btn" type="button" disabled>Скачать записи</button>
+        <div class="export-toolbar">
+          <div class="export-description">
         <p id="download-help" class="record-help">Пока нет сохранённых записей.</p>
         <p class="record-help">В файл попадут все сохранённые записи, независимо от поиска. Перед скачиванием сохраните изменения выводов.</p>
+          </div>
+        <button id="download-records" class="btn" type="button" disabled>Скачать записи</button>
         <p id="download-message" class="hint" role="alert"></p>
+        </div>
       </div>
+      <h2 id="publications-heading" class="section-title">Публикации</h2>
       <p id="empty" class="empty">Список пуст — добавьте первую статью.</p>
       <p id="no-results" class="empty" hidden>Статьи не найдены. Измените или сбросьте условия поиска и фильтры.</p>
       <ul id="list" class="list"></ul>
     </section>
-  </main>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
 
   <script src="script.js"></script>
 </body>

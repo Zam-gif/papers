@@ -52,6 +52,7 @@ class Element {
   removeAttribute(key) { delete this.attributes[key]; }
   hasAttribute(key) { return Object.hasOwn(this.attributes, key); }
   focus() { this.focused = true; if (this.ownerDocument) this.ownerDocument.activeElement = this; }
+  scrollIntoView(options) { (this.scrollCalls ||= []).push(options); }
   setSelectionRange(start, end, direction = 'none') { this.selectionStart = start; this.selectionEnd = end; this.selectionDirection = direction; }
   click() { this.fire('click'); }
   matches(selector) {
@@ -98,14 +99,41 @@ function open(raw = null, faults = {}) {
     body: new Element('body'),
   };
   document.activeElement = document.body;
-  // Поля берутся из реальной разметки: сброс формы должен очищать и новые поля.
+  // Структура берётся из реального HTML: проверяем и оболочку, и вложенность форм.
+  // Это упрощённая модель узлов, а не браузерная проверка CSS/геометрии.
   const markup = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  const addMarkup = markup.match(/<form id="paper-form"[\s\S]*?<\/form>/)[0];
-  for (const match of addMarkup.matchAll(/<input\b[^>]*\bid="([^"]+)"[^>]*>/g)) {
-    const input = document.getElementById(match[1]);
-    input.tagName = 'input';
-    document.getElementById('paper-form').append(input);
+  const bodyMarkup = markup.match(/<body[^>]*>([\s\S]*?)<\/body>/)[1];
+  const stack = [document.body];
+  const voidTags = new Set(['input', 'br', 'hr', 'img', 'meta', 'link']);
+  for (const token of bodyMarkup.match(/<!--[\s\S]*?-->|<[^>]+>|[^<]+/g)) {
+    if (token.startsWith('<!--')) continue;
+    if (token.startsWith('</')) {
+      const tag = token.match(/^<\/([\w-]+)/)[1];
+      assert.equal(stack.at(-1).tagName, tag, `Unbalanced HTML close: ${tag}`);
+      stack.pop();
+    } else if (token.startsWith('<')) {
+      const tag = token.match(/^<([\w-]+)/)[1];
+      const element = document.createElement(tag);
+      const attributes = token.slice(tag.length + 1).replace(/\/?\s*>$/, '');
+      for (const attribute of attributes.matchAll(/([^\s=/>]+)(?:="([^"]*)")?/g)) {
+        const [, name, value = ''] = attribute;
+        element.setAttribute(name, value);
+        if (name === 'id') {
+          assert.ok(!elements[value], `Duplicate static ID: ${value}`);
+          elements[value] = element; element.id = value;
+          element.value = faults.initialValues?.[value] ?? '';
+        }
+        if (name === 'class') element.className = value;
+        if (name === 'value') element.value = value;
+        if (name === 'hidden' || name === 'disabled' || name === 'required') element[name] = true;
+      }
+      stack.at(-1).append(element);
+      if (!voidTags.has(tag) && !token.endsWith('/>')) stack.push(element);
+    } else {
+      stack.at(-1).textContent += token;
+    }
   }
+  assert.equal(stack.length, 1, 'Unclosed HTML elements');
   const context = vm.createContext({
     document,
     localStorage: {
