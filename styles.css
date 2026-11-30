@@ -179,6 +179,7 @@ select:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-co
 /* Заметки и цитаты */
 [hidden] { display: none !important; }
 .records-toolbar { display: grid; gap: 10px; margin-bottom: 16px; }
+.records-toolbar .btn { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .record-help { margin: 0; color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
 button:disabled { opacity: .55; cursor: default; }
 textarea { resize: vertical; min-height: 110px; }

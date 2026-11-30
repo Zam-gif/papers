@@ -24,6 +24,8 @@ const hint = document.getElementById('hint');
 const list = document.getElementById('list');
 const empty = document.getElementById('empty');
 const counter = document.getElementById('counter');
+const librarySearch = document.getElementById('library-search');
+const clearLibrarySearch = document.getElementById('clear-library-search');
 const recordSearch = document.getElementById('record-search');
 const searchResult = document.getElementById('search-result');
 const noResults = document.getElementById('no-results');
@@ -34,7 +36,34 @@ const downloadMessage = document.getElementById('download-message');
 let storageReadFailed = false;
 let papers = loadPapers();
 let editor = null;
-let acceptedRecordQuery = recordSearch.value;
+const acceptedQueries = new Map([librarySearch, recordSearch].map((input) => [input, input.value]));
+
+function searchCriteria() {
+  return {
+    library: normalizeDoi(librarySearch.value).toLocaleLowerCase('ru'),
+    records: recordSearch.value.trim().toLocaleLowerCase('ru'),
+  };
+}
+
+function matchesSearch(paper, criteria) {
+  const includes = (text, query) => text.toLocaleLowerCase('ru').includes(query);
+  const libraryMatches = !criteria.library || [paper.title, normalizeDoi(paper.doi), paper.authors,
+    paper.journal, ...paper.keywords].some((text) => includes(text, criteria.library));
+  const recordsMatch = !criteria.records || [paper.conclusions, ...paper.quotes.map((q) => q.text)]
+    .some((text) => includes(text, criteria.records));
+  return libraryMatches && recordsMatch;
+}
+
+function changeSearch(input, value) {
+  const previous = acceptedQueries.get(input);
+  if (value === previous) return true;
+  if (!mayDiscardEditor()) { input.value = previous; return false; }
+  closeEditor(false);
+  input.value = value;
+  acceptedQueries.set(input, value);
+  updateRecordsView();
+  return true;
+}
 
 function readBibliography(fields, currentId = null) {
   const values = Object.fromEntries(Object.entries(fields).map(([name, input]) => [name, input.value.trim()]));
@@ -153,7 +182,7 @@ function openEditor(id, item, button) {
     closeEditor(false);
     item.querySelector('.paper-message').textContent = 'Изменения сохранены';
     updateRecordsView();
-    (item.hidden ? recordSearch : button).focus();
+    (item.hidden ? librarySearch : button).focus();
   });
   item.querySelector('.paper-message').textContent = '';
   editor = { id, host, fields, initial, button };
@@ -270,19 +299,18 @@ function hasRecords(paper) {
 
 // Фильтруем существующие карточки, не теряя введённые, но ещё не сохранённые выводы.
 function updateRecordsView() {
-  const query = recordSearch.value.trim().toLocaleLowerCase('ru');
+  const criteria = searchCriteria();
   let found = 0;
   for (const item of list.children) {
     const paper = papers.find((p) => p.id === item.dataset.id);
-    const matches = !query || [paper.conclusions, ...paper.quotes.map((q) => q.text)]
-      .some((text) => text.toLocaleLowerCase('ru').includes(query));
+    const matches = matchesSearch(paper, criteria);
     item.hidden = !matches;
     if (matches) found++;
     // Совпавшие записи сразу доступны для чтения.
-    if (query && matches) item.querySelector('.paper-notes').open = true;
+    if (criteria.records && matches) item.querySelector('.paper-notes').open = true;
   }
-  searchResult.textContent = query ? `Найдено статей: ${found} из ${papers.length}. Поиск по сохранённым выводам и цитатам.` : '';
-  noResults.hidden = !query || found > 0 || papers.length === 0;
+  searchResult.textContent = `Найдено статей: ${found} из ${papers.length}`;
+  noResults.hidden = found > 0 || papers.length === 0;
   empty.hidden = papers.length > 0;
   empty.textContent = storageReadFailed
     ? 'Библиотека недоступна: не удалось прочитать сохранённые данные.'
@@ -666,7 +694,8 @@ list.addEventListener('click', (event) => {
   // фокус — на следующую статью, а если статей нет — на поле названия
   const visible = [...list.children].filter((item) => !item.hidden);
   const next = visible.find((item) => [...list.children].indexOf(item) >= index) || visible[visible.length - 1];
-  (next ? next.querySelector('.btn-delete[data-id]') : recordSearch.value.trim() ? recordSearch : titleInput).focus();
+  const searchActive = librarySearch.value.trim() || recordSearch.value.trim();
+  (next ? next.querySelector('.btn-delete[data-id]') : searchActive ? librarySearch : titleInput).focus();
 });
 
 // Начали исправлять поле — убираем подсказку
@@ -676,11 +705,12 @@ Object.values(addFields).forEach((input) => {
   });
 });
 
-recordSearch.addEventListener('input', () => {
-  if (!mayDiscardEditor()) { recordSearch.value = acceptedRecordQuery; return; }
-  closeEditor(false);
-  acceptedRecordQuery = recordSearch.value;
-  updateRecordsView();
+[librarySearch, recordSearch].forEach((input) => {
+  input.addEventListener('input', () => changeSearch(input, input.value));
+});
+
+clearLibrarySearch.addEventListener('click', () => {
+  if (changeSearch(librarySearch, '')) librarySearch.focus();
 });
 
 downloadButton.addEventListener('click', () => {
