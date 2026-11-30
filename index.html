@@ -87,6 +87,17 @@
               </select>
             </label>
           </div>
+          <label class="field sorting-field" for="library-sort">
+            <span class="label">Сортировка</span>
+            <select id="library-sort" autocomplete="off" aria-describedby="search-result">
+              <option value="added-desc">Дата добавления: новые первыми</option>
+              <option value="added-asc">Дата добавления: старые первыми</option>
+              <option value="title-asc">Название: А–Я / A–Z</option>
+              <option value="title-desc">Название: Я–А / Z–A</option>
+              <option value="year-desc">Год публикации: от новых к старым</option>
+              <option value="year-asc">Год публикации: от старых к новым</option>
+            </select>
+          </label>
           <button id="reset-library-filters" class="btn btn-secondary" type="button">Сбросить фильтры и поиск</button>
         </fieldset>
         <p id="search-result" class="record-help" role="status"></p>

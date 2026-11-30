@@ -30,6 +30,8 @@ const recordSearch = document.getElementById('record-search');
 const statusFilter = document.getElementById('filter-status');
 const yearFilter = document.getElementById('filter-year');
 const categoryFilter = document.getElementById('filter-category');
+const sortSelect = document.getElementById('library-sort');
+const DEFAULT_SORT = 'added-desc';
 const resetFilters = document.getElementById('reset-library-filters');
 const searchResult = document.getElementById('search-result');
 const noResults = document.getElementById('no-results');
@@ -40,9 +42,10 @@ const downloadMessage = document.getElementById('download-message');
 let storageReadFailed = false;
 let papers = loadPapers();
 let editor = null;
-const conditionInputs = [librarySearch, recordSearch, statusFilter, yearFilter, categoryFilter];
+const conditionInputs = [librarySearch, recordSearch, statusFilter, yearFilter, categoryFilter, sortSelect];
+const defaultConditionValue = (input) => input === sortSelect ? DEFAULT_SORT : '';
 // Условия — состояние текущего сеанса, при новом запуске начинаем со всей библиотеки.
-conditionInputs.forEach((input) => { input.value = ''; });
+conditionInputs.forEach((input) => { input.value = defaultConditionValue(input); });
 const acceptedConditions = new Map(conditionInputs.map((input) => [input, input.value]));
 
 function categoryKey(category) {
@@ -105,6 +108,45 @@ function matchesSearch(paper, criteria) {
   const recordsMatch = !criteria.records || [paper.conclusions, ...paper.quotes.map((q) => q.text)]
     .some((text) => includes(text, criteria.records));
   return libraryMatches && recordsMatch;
+}
+
+function compareViewEntries(a, b) {
+  const first = a.paper;
+  const second = b.paper;
+  let primary = 0;
+  switch (sortSelect.value) {
+    case 'added-asc': primary = first.addedAt - second.addedAt; break;
+    case 'title-asc':
+    case 'title-desc':
+      primary = first.title.localeCompare(second.title, 'ru', { sensitivity: 'base' });
+      if (sortSelect.value === 'title-desc') primary = -primary;
+      break;
+    case 'year-asc':
+    case 'year-desc':
+      // Пустые годы всегда последние, независимо от направления.
+      if (first.year === null && second.year !== null) return 1;
+      if (second.year === null && first.year !== null) return -1;
+      primary = first.year === null ? 0 : first.year - second.year;
+      if (sortSelect.value === 'year-desc') primary = -primary;
+      break;
+    default: primary = second.addedAt - first.addedAt;
+  }
+  return primary || second.addedAt - first.addedAt || a.index - b.index;
+}
+
+function arrangeCards(orderedCards) {
+  const active = document.activeElement;
+  const keepFocus = active && active.closest('.paper')?.parentElement === list;
+  const selection = keepFocus && typeof active.selectionStart === 'number'
+    ? [active.selectionStart, active.selectionEnd, active.selectionDirection] : null;
+  // Перемещаем только те карточки, чья позиция изменилась; поля не создаём заново.
+  orderedCards.forEach((item, index) => {
+    if (list.children[index] !== item) list.insertBefore(item, list.children[index] || null);
+  });
+  if (keepFocus && document.activeElement !== active) {
+    active.focus({ preventScroll: true });
+    if (selection) active.setSelectionRange(...selection);
+  }
 }
 
 function changeCondition(input, value) {
@@ -354,15 +396,21 @@ function hasRecords(paper) {
 function updateRecordsView() {
   updateFilterOptions();
   const criteria = searchCriteria();
-  let found = 0;
-  for (const item of list.children) {
-    const paper = papers.find((p) => p.id === item.dataset.id);
+  const cards = new Map([...list.children].map((item) => [item.dataset.id, item]));
+  const matching = [];
+  const hidden = [];
+  papers.forEach((paper, index) => {
+    const item = cards.get(paper.id);
     const matches = matchesSearch(paper, criteria) && matchesFilters(paper);
     item.hidden = !matches;
-    if (matches) found++;
+    if (matches) matching.push({ paper, index, item });
+    else hidden.push(item);
     // Совпавшие записи сразу доступны для чтения.
     if (criteria.records && matches) item.querySelector('.paper-notes').open = true;
-  }
+  });
+  matching.sort(compareViewEntries);
+  arrangeCards([...matching.map((entry) => entry.item), ...hidden]);
+  const found = matching.length;
   searchResult.textContent = `Найдено статей: ${found} из ${papers.length}`;
   noResults.hidden = found > 0 || papers.length === 0;
   empty.hidden = papers.length > 0;
@@ -733,6 +781,7 @@ list.addEventListener('click', (event) => {
   const index = papers.findIndex((p) => p.id === button.dataset.id);
   if (index === -1) return;
   const paper = papers[index];
+  const visibleIndex = [...list.children].filter((item) => !item.hidden).indexOf(button.closest('.paper'));
   const question = hasRecords(paper)
     ? `Удалить статью «${paper.title}» вместе с выводами и цитатами?`
     : `Удалить статью «${paper.title}»?`;
@@ -750,8 +799,8 @@ list.addEventListener('click', (event) => {
 
   // фокус — на следующую статью, а если статей нет — на поле названия
   const visible = [...list.children].filter((item) => !item.hidden);
-  const next = visible.find((item) => [...list.children].indexOf(item) >= index) || visible[visible.length - 1];
-  const searchActive = conditionInputs.some((input) => input.value.trim());
+  const next = visible[Math.max(0, visibleIndex)] || visible[visible.length - 1];
+  const searchActive = conditionInputs.some((input) => input.value !== defaultConditionValue(input));
   (next ? next.querySelector('.btn-delete[data-id]') : searchActive ? librarySearch : titleInput).focus();
 });
 
@@ -770,17 +819,17 @@ clearLibrarySearch.addEventListener('click', () => {
   if (changeCondition(librarySearch, '')) librarySearch.focus();
 });
 
-[statusFilter, yearFilter, categoryFilter].forEach((input) => {
+[statusFilter, yearFilter, categoryFilter, sortSelect].forEach((input) => {
   input.addEventListener('change', () => changeCondition(input, input.value));
 });
 
 resetFilters.addEventListener('click', () => {
-  if (conditionInputs.some((input) => input.value !== '')) {
+  if (conditionInputs.some((input) => input.value !== defaultConditionValue(input))) {
     if (!mayDiscardEditor()) return;
     closeEditor(false);
     for (const input of conditionInputs) {
-      input.value = '';
-      acceptedConditions.set(input, '');
+      input.value = defaultConditionValue(input);
+      acceptedConditions.set(input, input.value);
     }
     updateRecordsView();
   }

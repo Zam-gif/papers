@@ -36,7 +36,8 @@ function add(app, values) {
   for (const name of ['title', 'doi', 'authors', 'year', 'journal', 'keywords', 'category']) app.elements[name].value = values[name] ?? '';
   app.elements['paper-form'].fire('submit');
 }
-const allIds = ['paper-A', 'paper-B', 'paper-C', 'paper-D'];
+// Представление по умолчанию сортируется по дате; массив fixture остаётся A,B,C,D.
+const allIds = ['paper-D', 'paper-C', 'paper-B', 'paper-A'];
 
 function run() {
   const results = [];
@@ -45,7 +46,7 @@ function run() {
     catch (error) { results.push({ name, passed: false, error: error.stack }); }
   };
   const cases = [
-    ['status', '', allIds], ['status', 'toread', ['paper-C', 'paper-D']],
+    ['status', '', allIds], ['status', 'toread', ['paper-D', 'paper-C']],
     ['status', 'reading', ['paper-A']], ['status', 'done', ['paper-B']],
     ['year', '', allIds], ['year', '2015', ['paper-A']], ['year', '2012', ['paper-B']],
     ['year', '2019', ['paper-C']], ['year', 'missing', ['paper-D']],
@@ -81,7 +82,7 @@ function run() {
     const app = library(rows); const before = app.raw();
     assert.equal(options(app, 'category').filter(([value]) => value === 'category:ии').length, 1);
     assert.ok(options(app, 'category').some(([value, label]) => value === 'category:ии' && label === 'Категория: Ии'));
-    filter(app, 'category', 'category:ии'); assert.deepEqual(visible(app), ['paper-A', 'paper-B']); assert.equal(app.raw(), before);
+    filter(app, 'category', 'category:ии'); assert.deepEqual(visible(app), ['paper-B', 'paper-A']); assert.equal(app.raw(), before);
   });
   test('special category labels do not collide with user categories or prototype names', () => {
     const rows = fixture(); rows[0].category = 'Все категории'; rows[1].category = 'Без категории'; rows[2].category = '__proto__';

@@ -23,12 +23,26 @@ class Element {
   append(...items) {
     for (const item of items) {
       if (typeof item === 'string') { this.textContent += item; continue; }
+      item.remove();
       item.parentElement = this;
       this.children.push(item);
     }
   }
-  prepend(item) { item.parentElement = this; this.children.unshift(item); }
-  replaceChildren(...items) { this.children = []; this.append(...items); }
+  prepend(item) { item.remove(); item.parentElement = this; this.children.unshift(item); }
+  insertBefore(item, reference) {
+    if (item === reference) return;
+    // Обычное перемещение DOM-узла может сбросить фокус: приложение должно восстановить его.
+    if (item.ownerDocument?.activeElement?.closest('.paper') === item) item.ownerDocument.activeElement = item.ownerDocument.body;
+    item.remove();
+    const index = reference === null ? this.children.length : this.children.indexOf(reference);
+    assert.ok(index >= 0, 'insertBefore reference must belong to parent');
+    item.parentElement = this;
+    this.children.splice(index, 0, item);
+  }
+  replaceChildren(...items) {
+    for (const child of this.children) child.parentElement = null;
+    this.children = []; this.append(...items);
+  }
   add(option) { this.append(option); if (option.selected) this.value = option.value; }
   addEventListener(type, listener) { (this.listeners[type] ||= []).push(listener); }
   fire(type, target = this) {
@@ -37,7 +51,8 @@ class Element {
   setAttribute(key, value) { this.attributes[key] = String(value); }
   removeAttribute(key) { delete this.attributes[key]; }
   hasAttribute(key) { return Object.hasOwn(this.attributes, key); }
-  focus() { this.focused = true; }
+  focus() { this.focused = true; if (this.ownerDocument) this.ownerDocument.activeElement = this; }
+  setSelectionRange(start, end, direction = 'none') { this.selectionStart = start; this.selectionEnd = end; this.selectionDirection = direction; }
   click() { this.fire('click'); }
   matches(selector) {
     const tag = selector.match(/^[a-z]+/);
@@ -58,6 +73,7 @@ class Element {
   reset() { for (const child of this.children) { child.value = ''; child.reset(); } }
   remove() {
     if (this.parentElement) this.parentElement.children = this.parentElement.children.filter((item) => item !== this);
+    this.parentElement = null;
   }
   get nextElementSibling() { return this.parentElement?.children[this.parentElement.children.indexOf(this) + 1]; }
   get previousElementSibling() { return this.parentElement?.children[this.parentElement.children.indexOf(this) - 1]; }
@@ -73,13 +89,15 @@ function open(raw = null, faults = {}) {
     getElementById: (id) => {
       if (!elements[id]) {
         elements[id] = new Element();
+        elements[id].ownerDocument = document;
         elements[id].value = faults.initialValues?.[id] ?? '';
       }
       return elements[id];
     },
-    createElement: (tag) => new Element(tag),
+    createElement: (tag) => { const element = new Element(tag); element.ownerDocument = document; return element; },
     body: new Element('body'),
   };
+  document.activeElement = document.body;
   // Поля берутся из реальной разметки: сброс формы должен очищать и новые поля.
   const markup = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const addMarkup = markup.match(/<form id="paper-form"[\s\S]*?<\/form>/)[0];

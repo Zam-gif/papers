@@ -52,7 +52,7 @@ function run() {
     ['partial title', 'learn', ['paper-A']],
     ['partial author', 'beng', ['paper-A']],
     ['surname', 'Jinek', ['paper-B']],
-    ['journal', 'Nature', ['paper-A', 'paper-C']],
+    ['journal', 'Nature', ['paper-C', 'paper-A']],
     ['partial journal', 'scien', ['paper-B']],
     ['keyword', 'обучение', ['paper-A']],
     ['partial keyword', 'вычисл', ['paper-C']],
@@ -61,14 +61,14 @@ function run() {
     ['DOI prefix', 'doi:10.1038/nature14539', ['paper-A']],
     ['DOI upper case with spaces', '  DOI: 10.1038/NATURE14539  ', ['paper-A']],
     ['dx DOI URL', 'http://dx.doi.org/10.1038/nature14539', ['paper-A']],
-    ['partial DOI', '10.1038/', ['paper-A', 'paper-C']],
-    ['partial DOI URL', 'https://doi.org/10.1038/', ['paper-A', 'paper-C']],
+    ['partial DOI', '10.1038/', ['paper-C', 'paper-A']],
+    ['partial DOI URL', 'https://doi.org/10.1038/', ['paper-C', 'paper-A']],
     ['case and outer spaces', '  LEcUn  ', ['paper-A']],
     ['cyrillic case', 'НЕЙРОСЕТИ', ['paper-A']],
     ['missing word', 'несуществующее слово', []],
     ['literal metacharacters', '.*', []],
-    ['empty', '', ['paper-A', 'paper-B', 'paper-C', 'paper-D']],
-    ['spaces only', '   ', ['paper-A', 'paper-B', 'paper-C', 'paper-D']],
+    ['empty', '', ['paper-D', 'paper-C', 'paper-B', 'paper-A']],
+    ['spaces only', '   ', ['paper-D', 'paper-C', 'paper-B', 'paper-A']],
     ['legacy title without metadata', 'обзор', ['paper-D']],
     ['single phrase with inner spaces', 'Deep  learning', []],
     ['no cross-field phrase', 'LeCun Nature', []],
@@ -115,11 +115,11 @@ function run() {
     const app = appWithLibrary();
     for (const query of ['автоматически', 'примерах', 'Страница 12']) { search(app, query); assert.deepEqual(visible(app), []); }
   });
-  test('clear button and native input clearing restore all articles in stored order, without writes', () => {
+  test('clear button restores default date order while storage keeps original order, without writes', () => {
     const app = appWithLibrary(); const before = app.raw(); const order = app.elements.list.children.map((item) => item.dataset.id);
     search(app, 'Science'); app.elements['clear-library-search'].fire('click');
     assert.deepEqual(visible(app), order); search(app, 'Deep'); search(app, '');
-    assert.deepEqual(visible(app), order); assert.deepEqual(app.state().map((p) => p.id), order);
+    assert.deepEqual(visible(app), order); assert.deepEqual(app.state().map((p) => p.id), fixture().map((p) => p.id));
     assert.equal(app.raw(), before); assert.equal(app.writes.length, 0);
   });
   test('both-search export includes all saved notes in storage order and excludes drafts', () => {
@@ -211,7 +211,7 @@ function run() {
     assert.equal(app.elements['library-search'].value, 'Deep'); assert.equal(note.value, 'Черновик');
     assert.equal(app.elements.list.children[0].hidden, false);
     search(app, 'примерах', 'record-search'); app.add('Deep without notes');
-    assert.equal(app.elements.list.children[0].hidden, true);
+    assert.equal(card(app, app.state()[0].id).hidden, true);
     assert.equal(app.elements['search-result'].textContent, 'Найдено статей: 1 из 6');
     assert.match(app.elements.counter.textContent, /Всего: 6/);
   });

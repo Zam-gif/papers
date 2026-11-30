@@ -184,6 +184,8 @@ select:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-co
 .library-filters legend { max-width: 100%; padding: 0 4px; font-size: .9rem; font-weight: 600; overflow-wrap: anywhere; }
 .filter-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 12px; }
 .filter-grid select { max-width: 100%; }
+.sorting-field { margin-bottom: 12px; }
+.sorting-field select { max-width: 100%; }
 @media (min-width: 640px) {
   .filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
