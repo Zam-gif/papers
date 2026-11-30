@@ -297,6 +297,62 @@ textarea { resize: vertical; min-height: 110px; }
 .paper-message { margin: 8px 0 0; overflow-wrap: anywhere; }
 .paper-message:empty { display: none; }
 
+/* Professional Library: строки — проекции, формы статьи живут в общей панели. */
+.library-view-switch { display: inline-flex; flex-wrap: wrap; gap: 2px; margin-bottom: 12px; padding: 3px; background: var(--raised); border: 1px solid var(--line); border-radius: 10px; }
+.library-view-switch .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 8px 12px; border: 0; background: transparent; font-size: .85rem; }
+.library-view-switch svg { width: 18px; height: 18px; flex: 0 0 18px; }
+.library-view-switch [aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.library-table { width: 100%; table-layout: fixed; border-collapse: collapse; background: var(--card); font-size: .85rem; }
+.library-table caption { padding: 8px 10px; text-align: left; font-weight: 600; color: var(--muted); }
+.library-table th, .library-table td { padding: 6px; vertical-align: middle; text-align: left; border: 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.library-table th { font-weight: 600; }
+.library-table thead { background: var(--raised); color: var(--muted); }
+.library-table thead th:first-child { width: auto; }
+.library-table thead th:nth-child(2) { width: 11%; }
+.library-table thead th:nth-child(3) { width: 52px; }
+.library-table thead th:nth-child(4), .library-table thead th:nth-child(5) { width: 8%; }
+.library-table thead th:nth-child(6) { width: 140px; }
+.library-table thead th:last-child { width: 196px; }
+.library-row:hover, .library-row:focus-within { background: var(--raised); }
+.library-cell-content { min-width: 0; }
+.cell-title .library-cell-content { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; line-height: 1.4; }
+.cell-authors .library-cell-content, .cell-journal .library-cell-content, .cell-category .library-cell-content { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.4; }
+.cell-actions .library-cell-content { display: flex; flex-wrap: wrap; gap: 2px; }
+.library-cell select, .library-cell button { min-height: 44px; max-width: 100%; font-size: .85rem; padding: 8px; overflow-wrap: anywhere; }
+.library-table select { width: 100%; }
+.library-cell .library-icon-button { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 10px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); }
+.library-action-icon { width: 20px; height: 20px; pointer-events: none; }
+.library-cell .library-icon-button:hover { background: var(--line); color: var(--accent); }
+.library-cell .library-icon-button[data-action="delete"]:hover { color: var(--danger); }
+.library-cell select { border: 1px solid var(--line); border-left: 3px solid var(--status-toread); color: var(--text); background-color: var(--raised); white-space: nowrap; text-overflow: clip; padding: 8px 5px; font-weight: 500; }
+.library-cell select[data-status="reading"] { border-left-color: var(--status-reading); background-color: color-mix(in srgb, var(--status-reading) 10%, var(--card)); }
+.library-cell select[data-status="done"] { border-left-color: var(--status-done); background-color: color-mix(in srgb, var(--status-done) 10%, var(--card)); }
+.library-mobile-row[data-status="reading"] { border-left-color: var(--status-reading); }
+.library-mobile-row[data-status="done"] { border-left-color: var(--status-done); }
+.library-detail-panel { min-width: 0; margin-top: 18px; scroll-margin-top: 116px; }
+.library-detail-panel > .list { grid-template-columns: minmax(0, 1fr); }
+.library-mobile-rows { display: none; margin: 0; padding: 0; list-style: none; }
+.library-mobile-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 12px; min-width: 0; border: 1px solid var(--line); border-left: 3px solid var(--status-toread); border-radius: var(--radius); background: var(--card); }
+.library-mobile-row .cell-title, .library-mobile-row .cell-authors, .library-mobile-row .cell-actions { grid-column: 1 / -1; }
+.library-mobile-row .library-cell { min-width: 0; overflow-wrap: anywhere; }
+.mobile-field-label { display: block; color: var(--muted); font-size: .8rem; margin-bottom: 4px; }
+@media (max-width: 1099px) {
+  .library-table { display: none; }
+  .library-mobile-rows { display: grid; gap: 12px; }
+}
+@media (max-width: 479px) {
+  .library-detail-panel { scroll-margin-top: 176px; }
+  .library-mobile-row .cell-status { grid-column: 1 / -1; }
+}
+
+/* Карточки библиотеки: компактнее, без изменения элементов и обработчиков. */
+#library-view .paper { padding: 14px 16px; }
+#library-view .paper-metadata { gap: 4px; margin-top: 6px; }
+#library-view .paper-title { line-height: 1.4; }
+#library-view .paper-actions { gap: 6px; }
+#library-view .paper-actions .btn, #library-view .paper-actions .btn-delete { padding: 8px 12px; font-size: .85rem; }
+#library-view .paper-notes { margin-top: 10px; }
+
 /* Research Dashboard: производные показатели всей библиотеки. */
 #dashboard-heading, .paper-title { scroll-margin-top: 116px; }
 .dashboard-content { display: grid; gap: 16px; min-width: 0; }

@@ -91,6 +91,143 @@ const downloadMessage = document.getElementById('download-message');
 let storageReadFailed = false;
 let papers = loadPapers();
 let editor = null;
+let libraryMode = 'cards';
+let detailPaperId = null;
+let libraryOrder = [];
+const tableRows = new Map();
+const mobileRows = new Map();
+const tableView = document.getElementById('library-table-view');
+const tableBody = document.getElementById('library-table-body');
+const mobileList = document.getElementById('library-mobile-rows');
+const detailPanel = document.getElementById('library-detail-panel');
+const detailContent = document.getElementById('library-detail-content');
+const cardsToggle = document.getElementById('view-cards');
+const tableToggle = document.getElementById('view-table');
+
+function paperCards() { return [...list.children, ...detailContent.children]; }
+function paperCard(id) { return paperCards().find((item) => item.dataset.id === id); }
+
+function setLibraryMode(mode) {
+  if (!['cards', 'table'].includes(mode)) return false;
+  libraryMode = mode;
+  if (editor) detailPaperId = editor.id;
+  updateRecordsView();
+  return true;
+}
+
+function openPaperDetails(id, action = 'details', button = null) {
+  const item = paperCard(id);
+  if (!item || item.hidden) return false;
+  // Нельзя незаметно спрятать редактор другой статьи, если сброс отменён.
+  if (action === 'edit' && editor && editor.id !== id) {
+    if (!mayDiscardEditor()) return false;
+    closeEditor(false);
+  }
+  detailPaperId = id;
+  syncLibraryPresentation();
+  if (action === 'edit') openEditor(id, item, button);
+  else if (action === 'notes') {
+    item.querySelector('.paper-notes').open = true;
+    item.querySelector('.notes-form').querySelector('textarea').focus();
+  } else {
+    const heading = item.querySelector('.paper-title');
+    heading.setAttribute('tabindex', '-1'); heading.focus({ preventScroll: true });
+  }
+  detailPanel.scrollIntoView({ block: 'start', behavior: 'auto' });
+  return true;
+}
+
+const LIBRARY_ACTION_LABELS = Object.freeze({ details: 'Подробности', edit: 'Редактировать', notes: 'Заметки и цитаты', delete: 'Удалить' });
+
+function libraryActionIcon(action) {
+  const paths = {
+    details: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+    edit: 'M15 4l5 5M4 15L15 4a2 2 0 0 1 5 5L9 20l-6 1z',
+    notes: 'M6 3h14v18H6zM3 7h5M3 12h5M3 17h5M11 8h5M11 12h5M11 16h3',
+    delete: 'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7',
+  };
+  const icon = chartSvg('svg', { viewBox: '0 0 24 24', class: 'library-action-icon', fill: 'none', stroke: 'currentColor',
+    'stroke-width': 1.7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' });
+  icon.append(chartSvg('path', { d: paths[action] }));
+  return icon;
+}
+
+// Только представление: исходная свободная строка авторов остаётся в статье и редакторе.
+function compactAuthors(value) {
+  const authors = value.split(value.includes(';') || value.includes('\n') ? /[;\n]+/ : /,+/).map(name => name.trim()).filter(Boolean);
+  return authors.length > 2 ? `${authors.slice(0, 2).join('; ')} et al.` : value.trim();
+}
+
+function createLibraryRow(id, mobile) {
+  const row = dashboardElement(mobile ? 'li' : 'tr', mobile ? 'library-mobile-row' : 'library-row');
+  row.dataset.id = id;
+  const cells = {};
+  for (const [key, label] of [['title', 'Название'], ['authors', 'Авторы'], ['year', 'Год'], ['journal', 'Журнал'], ['category', 'Категория'], ['status', 'Статус'], ['actions', 'Действия']]) {
+    const cell = dashboardElement(mobile ? 'div' : key === 'title' ? 'th' : 'td', `library-cell cell-${key}`);
+    if (!mobile && key === 'title') cell.setAttribute('scope', 'row');
+    if (mobile) cell.append(dashboardElement('span', 'mobile-field-label', label));
+    const content = dashboardElement('div', 'library-cell-content'); cell.append(content); cells[key] = content;
+    row.append(cell);
+  }
+  const select = renderStatusSelect(papers.find(p => p.id === id)).querySelector('select');
+  select.addEventListener('change', () => changePaperStatus({ target: select }));
+  cells.status.append(select);
+  const actions = {};
+  for (const [key, label] of Object.entries(LIBRARY_ACTION_LABELS)) {
+    const button = dashboardElement('button', `${key === 'delete' ? 'btn-delete' : 'btn btn-secondary'} library-icon-button`);
+    button.append(libraryActionIcon(key));
+    button.setAttribute('title', label);
+    button.type = 'button'; button.dataset.action = key;
+    if (key !== 'delete') button.setAttribute('aria-controls', 'library-detail-panel');
+    button.addEventListener('click', () => {
+      if (key === 'delete') deletePaper({ target: paperCard(id).querySelector('.btn-delete[data-id]') });
+      else openPaperDetails(id, key, button);
+    });
+    cells.actions.append(button); actions[key] = button;
+  }
+  return { row, cells, select, actions };
+}
+
+function syncLibraryPresentation() {
+  list.hidden = libraryMode !== 'cards'; tableView.hidden = libraryMode !== 'table';
+  cardsToggle.setAttribute('aria-pressed', String(libraryMode === 'cards'));
+  tableToggle.setAttribute('aria-pressed', String(libraryMode === 'table'));
+  const existing = new Set(papers.map(p => p.id));
+  for (const map of [tableRows, mobileRows]) for (const [id, entry] of map) {
+    if (!existing.has(id)) { entry.row.remove(); map.delete(id); }
+  }
+  // Проекции строк не содержат форм заметок/редактора. Все черновики — в одной карточке по ID.
+  const cards = paperCards().sort((a, b) => libraryOrder.indexOf(a.dataset.id) - libraryOrder.indexOf(b.dataset.id));
+  for (const [map, host, mobile] of [[tableRows, tableBody, false], [mobileRows, mobileList, true]]) {
+    cards.forEach((item, index) => {
+      const paper = papers.find(p => p.id === item.dataset.id);
+      if (!map.has(paper.id)) map.set(paper.id, createLibraryRow(paper.id, mobile));
+      const entry = map.get(paper.id); entry.row.hidden = item.hidden;
+      for (const key of ['title', 'authors', 'year', 'journal', 'category']) {
+        const full = String(paper[key] ?? '').trim();
+        entry.cells[key].textContent = (key === 'authors' ? compactAuthors(full) : full) || '—';
+        entry.cells[key].setAttribute('title', full || '—');
+      }
+      entry.select.value = paper.status;
+      entry.row.dataset.status = paper.status;
+      entry.select.dataset.status = paper.status;
+      entry.select.setAttribute('aria-label', `Статус: ${paper.title}`);
+      for (const [key, button] of Object.entries(entry.actions)) button.setAttribute('aria-label', `${LIBRARY_ACTION_LABELS[key]}: ${paper.title}`);
+      if (host.children[index] !== entry.row) host.insertBefore(entry.row, host.children[index] || null);
+    });
+  }
+  // Возвращаем прежнюю цель в канонический список перед выбором другой, не создавая новых форм.
+  for (const item of [...detailContent.children]) list.append(item);
+  const selected = [...list.children].find(item => item.dataset.id === detailPaperId && !item.hidden);
+  detailPanel.hidden = libraryMode !== 'table' || !selected;
+  if (!detailPanel.hidden) detailContent.append(selected);
+  if (editor) {
+    const canonical = [...paperCard(editor.id).querySelector('.paper-actions').children].find(node => node.textContent === 'Редактировать');
+    // При смене режима инициатор может стать скрытым. Возврат фокуса — к общей карточке.
+    editor.button = canonical;
+    canonical.setAttribute('aria-expanded', 'true');
+  }
+}
 const conditionInputs = [librarySearch, recordSearch, statusFilter, yearFilter, categoryFilter, sortSelect];
 const defaultConditionValue = (input) => input === sortSelect ? DEFAULT_SORT : '';
 // Условия — состояние текущего сеанса, при новом запуске начинаем со всей библиотеки.
@@ -322,8 +459,9 @@ function showPaperInLibrary(id) {
   message.textContent = '';
   navigateToSection('library', false);
   document.getElementById('library-navigation-message').textContent = reset ? 'Отбор сброшен, чтобы показать статью.' : '';
-  const item = [...list.children].find((entry) => entry.dataset.id === id);
-  for (const entry of list.children) delete entry.dataset.navigationTarget;
+  if (libraryMode === 'table') openPaperDetails(id);
+  const item = paperCard(id);
+  for (const entry of paperCards()) delete entry.dataset.navigationTarget;
   item.dataset.navigationTarget = 'true';
   const heading = item.querySelector('.paper-title');
   heading.setAttribute('tabindex', '-1');
@@ -483,12 +621,15 @@ function mayDiscardEditor() {
 
 function closeEditor(restoreFocus = true) {
   if (!editor) return;
-  const { host, button } = editor;
+  const { host, button, id } = editor;
   host.replaceChildren();
   host.hidden = true;
   button.setAttribute('aria-expanded', 'false');
   editor = null;
-  if (restoreFocus) button.focus();
+  if (restoreFocus) {
+    const canonical = [...paperCard(id).querySelector('.paper-actions').children].find(node => node.textContent === 'Редактировать');
+    (canonical || button).focus();
+  }
 }
 
 function openEditor(id, item, button) {
@@ -561,7 +702,7 @@ function openEditor(id, item, button) {
     closeEditor(false);
     item.querySelector('.paper-message').textContent = 'Изменения сохранены';
     updateRecordsView();
-    (item.hidden ? librarySearch : button).focus();
+    (item.hidden ? librarySearch : [...item.querySelector('.paper-actions').children].find(node => node.textContent === 'Редактировать')).focus();
   });
   item.querySelector('.paper-message').textContent = '';
   editor = { id, host, fields, initial, button };
@@ -678,9 +819,13 @@ function hasRecords(paper) {
 
 // Фильтруем существующие карточки, не теряя введённые, но ещё не сохранённые выводы.
 function updateRecordsView() {
+  const active = document.activeElement;
+  const activePaper = active?.closest('.paper');
+  const selection = activePaper && typeof active.selectionStart === 'number'
+    ? [active.selectionStart, active.selectionEnd, active.selectionDirection] : null;
   updateFilterOptions();
   const criteria = searchCriteria();
-  const cards = new Map([...list.children].map((item) => [item.dataset.id, item]));
+  const cards = new Map(paperCards().map((item) => [item.dataset.id, item]));
   const matching = [];
   const hidden = [];
   papers.forEach((paper, index) => {
@@ -693,7 +838,13 @@ function updateRecordsView() {
     if (criteria.records && matches) item.querySelector('.paper-notes').open = true;
   });
   matching.sort(compareViewEntries);
+  libraryOrder = [...matching.map(entry => entry.paper.id), ...hidden.map(item => item.dataset.id)];
   arrangeCards([...matching.map((entry) => entry.item), ...hidden]);
+  syncLibraryPresentation();
+  if (activePaper && !activePaper.hidden && (libraryMode === 'cards' || activePaper.parentElement === detailContent)) {
+    active.focus({ preventScroll: true });
+    if (selection) active.setSelectionRange(...selection);
+  }
   const found = matching.length;
   searchResult.textContent = `Найдено статей: ${found} из ${papers.length}`;
   noResults.hidden = found > 0 || papers.length === 0;
@@ -1041,7 +1192,7 @@ form.addEventListener('submit', (event) => {
 });
 
 // Смена статуса также пересчитывает выдачу при активном фильтре.
-list.addEventListener('change', (event) => {
+function changePaperStatus(event) {
   const select = event.target.closest('select[data-id]');
   if (!select) return;
   const paper = papers.find((p) => p.id === select.dataset.id);
@@ -1052,21 +1203,25 @@ list.addEventListener('change', (event) => {
     showHint(STORAGE_ERROR);
     return;
   }
-  const item = select.closest('.paper');
+  const item = paperCard(paper.id);
+  item.querySelector('select').value = select.value;
   item.dataset.status = select.value;
   renderCounter();
   updateRecordsView();
   if (item.hidden) librarySearch.focus();
-});
+}
+list.addEventListener('change', changePaperStatus);
+detailContent.addEventListener('change', changePaperStatus);
 
 // Удаление: спрашиваем подтверждение, потом убираем из списка и localStorage
-list.addEventListener('click', (event) => {
+function deletePaper(event) {
   const button = event.target.closest('.btn-delete[data-id]');
   if (!button) return;
   const index = papers.findIndex((p) => p.id === button.dataset.id);
   if (index === -1) return;
   const paper = papers[index];
-  const visibleIndex = [...list.children].filter((item) => !item.hidden).indexOf(button.closest('.paper'));
+  const visibleIds = libraryOrder.filter(id => !paperCard(id).hidden);
+  const visibleIndex = visibleIds.indexOf(paper.id);
   const question = hasRecords(paper)
     ? `Удалить статью «${paper.title}» вместе с выводами и цитатами?`
     : `Удалить статью «${paper.title}»?`;
@@ -1083,11 +1238,17 @@ list.addEventListener('click', (event) => {
   updateRecordsView();
 
   // фокус — на следующую статью, а если статей нет — на поле названия
-  const visible = [...list.children].filter((item) => !item.hidden);
+  const visible = libraryOrder.map(paperCard).filter(item => !item.hidden);
   const next = visible[Math.max(0, visibleIndex)] || visible[visible.length - 1];
   const searchActive = conditionInputs.some((input) => input.value !== defaultConditionValue(input));
-  (next ? next.querySelector('.btn-delete[data-id]') : searchActive ? librarySearch : titleInput).focus();
-});
+  if (next && libraryMode === 'table') {
+    // Скрытая CSS-проекция не получает фокус: действия доступны в общей панели.
+    openPaperDetails(next.dataset.id);
+    next.querySelector('.btn-delete[data-id]').focus();
+  } else (next ? next.querySelector('.btn-delete[data-id]') : searchActive ? librarySearch : titleInput).focus();
+}
+list.addEventListener('click', deletePaper);
+detailContent.addEventListener('click', deletePaper);
 
 // Начали исправлять поле — убираем подсказку
 Object.values(addFields).forEach((input) => {
@@ -1153,6 +1314,8 @@ downloadButton.addEventListener('click', () => {
 });
 
 libraryNav.addEventListener('click', () => navigateToSection('library'));
+cardsToggle.addEventListener('click', () => setLibraryMode('cards'));
+tableToggle.addEventListener('click', () => setLibraryMode('table'));
 dashboardNav.addEventListener('click', () => navigateToSection('dashboard'));
 addPaperShortcut.addEventListener('click', focusAddPaperForm);
 

@@ -186,8 +186,9 @@ function run() {
     const app = open(); app.elements['nav-library'].fire('click'); app.elements['add-paper-shortcut'].fire('click');
     assert.deepEqual(app.state(), []); assert.equal(app.elements.list.children.length, 0); assert.equal(app.raw(), null); assert.equal(app.writes.length, 0);
   });
-  test('shell does not add premature library table, modal or theme controls/dependencies', () => {
-    assert.doesNotMatch(html, /<dialog\b|<canvas\b|<table\b|id="theme-toggle"|id="library-table"|type="module"|https?:\/\//);
+  test('shell permits implemented library table but no premature modal or theme controls/dependencies', () => {
+    assert.doesNotMatch(html, /<dialog\b|<canvas\b|id="theme-toggle"|type="module"|https?:\/\//);
+    assert.match(html, /id="library-table"/);
     assert.equal((html.match(/<script\b/g) || []).length, 1);
     assert.match(html, /<script src="script.js"><\/script>/); assert.match(html, /href="styles.css"/);
     assert.match(css, /color-scheme:\s*light/); assert.doesNotMatch(css, /prefers-color-scheme/);

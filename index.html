@@ -178,9 +178,25 @@
         </div>
       </div>
       <h2 id="publications-heading" class="section-title">Публикации</h2>
+      <div class="library-view-switch" role="group" aria-label="Вид библиотеки">
+        <button id="view-cards" class="btn btn-secondary" type="button" aria-label="Карточки — вид библиотеки" aria-pressed="true" aria-controls="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true" focusable="false"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Карточки</span></button>
+        <button id="view-table" class="btn btn-secondary" type="button" aria-label="Таблица — вид библиотеки" aria-pressed="false" aria-controls="library-table-view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true" focusable="false"><path d="M3 4h18v16H3zM3 9h18M3 14h18M9 4v16"/></svg><span>Таблица</span></button>
+      </div>
       <p id="empty" class="empty">Список пуст — добавьте первую статью.</p>
       <p id="no-results" class="empty" hidden>Статьи не найдены. Измените или сбросьте условия поиска и фильтры.</p>
       <ul id="list" class="list"></ul>
+      <div id="library-table-view" hidden>
+        <table id="library-table" class="library-table">
+          <caption>Публикации научной библиотеки</caption>
+          <thead><tr><th scope="col">Название</th><th scope="col">Авторы</th><th scope="col">Год</th><th scope="col">Журнал</th><th scope="col">Категория</th><th scope="col">Статус</th><th scope="col">Действия</th></tr></thead>
+          <tbody id="library-table-body"></tbody>
+        </table>
+        <ul id="library-mobile-rows" class="library-mobile-rows" aria-label="Публикации — строки"></ul>
+        <section id="library-detail-panel" class="library-detail-panel" aria-labelledby="library-detail-heading" hidden>
+          <h3 id="library-detail-heading" tabindex="-1">Подробности статьи</h3>
+          <ul id="library-detail-content" class="list"></ul>
+        </section>
+      </div>
     </section>
           </div>
         </section>

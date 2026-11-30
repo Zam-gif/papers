@@ -389,8 +389,9 @@ function run() {
     assert.match(css, /\.chart-data summary\s*\{[^}]*min-height: 44px/);
     assert.match(css, /\.chart-table\s*\{[^}]*table-layout: fixed/); assert.doesNotMatch(css, /overflow-x:\s*hidden/);
   });
-  test('no premature library table, modal, theme, external dependency or extra script', () => {
-    assert.doesNotMatch(html, /<dialog\b|<canvas\b|id="library-table"|id="theme-toggle"|https?:\/\//);
+  test('implemented library table is allowed, no premature modal, theme or external dependency', () => {
+    assert.doesNotMatch(html, /<dialog\b|<canvas\b|id="theme-toggle"|https?:\/\//);
+    assert.match(html, /id="library-table"/);
     assert.equal((html.match(/<script\b/g) || []).length, 1);
   });
   test('accept hidden target resets all six conditions and accepted values without writing', () => {
