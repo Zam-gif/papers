@@ -15,6 +15,11 @@ const DEFAULT_STATUS = 'toread';
 const form = document.getElementById('paper-form');
 const titleInput = document.getElementById('title');
 const doiInput = document.getElementById('doi');
+const PAPER_FIELDS = {
+  title: 'Название статьи', doi: 'DOI', authors: 'Авторы', year: 'Год публикации',
+  journal: 'Журнал', keywords: 'Ключевые слова — через запятую', category: 'Категория исследования',
+};
+const addFields = Object.fromEntries(Object.keys(PAPER_FIELDS).map((name) => [name, document.getElementById(name)]));
 const hint = document.getElementById('hint');
 const list = document.getElementById('list');
 const empty = document.getElementById('empty');
@@ -28,6 +33,135 @@ const downloadMessage = document.getElementById('download-message');
 
 let storageReadFailed = false;
 let papers = loadPapers();
+let editor = null;
+let acceptedRecordQuery = recordSearch.value;
+
+function readBibliography(fields, currentId = null) {
+  const values = Object.fromEntries(Object.entries(fields).map(([name, input]) => [name, input.value.trim()]));
+  values.doi = normalizeDoi(values.doi);
+  if (!values.title) return { field: 'title', error: 'Введите название статьи' };
+  if (values.doi && !isValidDoi(values.doi)) {
+    return { field: 'doi', error: 'DOI начинается с 10. и содержит /, например 10.1038/nature14539' };
+  }
+  if (values.doi && papers.some((p) => p.id !== currentId && p.doi.toLowerCase() === values.doi.toLowerCase())) {
+    return { field: 'doi', error: 'Статья с таким DOI уже есть в списке' };
+  }
+  const currentYear = new Date().getFullYear();
+  if (values.year && (!/^\d{4}$/.test(values.year) || Number(values.year) < 1000 || Number(values.year) > currentYear)) {
+    return { field: 'year', error: `Введите год от 1000 до ${currentYear} или оставьте поле пустым` };
+  }
+  const words = new Set();
+  values.keywords = values.keywords.split(',').map((word) => word.trim()).filter((word) => {
+    const key = word.toLocaleLowerCase('ru');
+    if (!word || words.has(key)) return false;
+    words.add(key);
+    return true;
+  });
+  values.year = values.year ? Number(values.year) : null;
+  return { values };
+}
+
+function clearFieldErrors(fields) {
+  Object.values(fields).forEach((field) => field.removeAttribute('aria-invalid'));
+}
+
+function editorIsDirty() {
+  return editor && Object.keys(PAPER_FIELDS).some((name) => editor.fields[name].value !== editor.initial[name]);
+}
+
+function mayDiscardEditor() {
+  return !editorIsDirty() || confirm('Сбросить несохранённые изменения статьи?');
+}
+
+function closeEditor(restoreFocus = true) {
+  if (!editor) return;
+  const { host, button } = editor;
+  host.replaceChildren();
+  host.hidden = true;
+  button.setAttribute('aria-expanded', 'false');
+  editor = null;
+  if (restoreFocus) button.focus();
+}
+
+function openEditor(id, item, button) {
+  if (editor && editor.id === id) { editor.fields.title.focus(); return; }
+  if (!mayDiscardEditor()) return;
+  closeEditor(false);
+  const paper = papers.find((p) => p.id === id);
+  const host = item.querySelector('.paper-editor');
+  const editForm = document.createElement('form');
+  editForm.className = 'edit-form';
+  editForm.noValidate = true;
+  const heading = document.createElement('h4');
+  heading.textContent = 'Редактирование статьи';
+  editForm.append(heading);
+  const fields = {};
+  const initial = {};
+  const message = document.createElement('p');
+  message.className = 'hint';
+  message.id = `edit-hint-${id}`;
+  message.setAttribute('role', 'alert');
+  for (const [name, text] of Object.entries(PAPER_FIELDS)) {
+    const label = document.createElement('label');
+    label.className = 'field';
+    const caption = document.createElement('span');
+    caption.className = 'label';
+    caption.textContent = text;
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.required = name === 'title';
+    input.value = name === 'keywords' ? paper.keywords.join(', ') : String(paper[name] ?? '');
+    input.setAttribute('aria-describedby', message.id);
+    if (name === 'year') input.inputMode = 'numeric';
+    if (name === 'doi') { input.inputMode = 'url'; input.spellcheck = false; input.autocapitalize = 'off'; }
+    fields[name] = input;
+    initial[name] = input.value;
+    input.addEventListener('input', () => { clearFieldErrors(fields); message.textContent = ''; });
+    label.append(caption, input);
+    editForm.append(label);
+  }
+  const actions = document.createElement('div');
+  actions.className = 'edit-actions';
+  const save = document.createElement('button');
+  save.className = 'btn';
+  save.type = 'submit';
+  save.textContent = 'Сохранить изменения';
+  const cancel = document.createElement('button');
+  cancel.className = 'btn btn-secondary';
+  cancel.type = 'button';
+  cancel.textContent = 'Отмена';
+  cancel.addEventListener('click', () => closeEditor());
+  actions.append(save, cancel);
+  editForm.append(message, actions);
+  editForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    clearFieldErrors(fields);
+    const result = readBibliography(fields, id);
+    if (result.error) {
+      message.textContent = result.error;
+      fields[result.field].setAttribute('aria-invalid', 'true');
+      fields[result.field].focus();
+      return;
+    }
+    // Берём актуальную статью: статус, выводы и цитаты могли измениться при открытой форме.
+    if (!updatePaper(id, result.values)) { message.textContent = STORAGE_ERROR; return; }
+    const current = papers.find((p) => p.id === id);
+    const bibliography = item.querySelector('.paper-bibliography');
+    bibliography.replaceChildren(...renderBibliography(current).children);
+    item.querySelector('.btn-delete[data-id]').setAttribute('aria-label', `Удалить статью «${current.title}»`);
+    item.querySelector('.quote-list').setAttribute('aria-label', `Цитаты статьи «${current.title}»`);
+    closeEditor(false);
+    item.querySelector('.paper-message').textContent = 'Изменения сохранены';
+    updateRecordsView();
+    (item.hidden ? recordSearch : button).focus();
+  });
+  item.querySelector('.paper-message').textContent = '';
+  editor = { id, host, fields, initial, button };
+  host.append(editForm);
+  host.hidden = false;
+  button.setAttribute('aria-expanded', 'true');
+  fields.title.focus();
+}
 
 // Общая проверка перед чтением и записью: не удаляем повреждённые записи молча.
 // Значения по умолчанию нужны старым статьям и не записываются при открытии.
@@ -55,7 +189,7 @@ function preparePapers(data) {
     requireValid(!has(paper, 'addedAt') || (Number.isFinite(paper.addedAt)
       && Number.isFinite(new Date(paper.addedAt).getTime())));
     requireValid(!has(paper, 'status') || (typeof paper.status === 'string' && has(STATUSES, paper.status)));
-    // Верхняя граница текущего года проверяется в форме будущего шага 2.
+    // Верхняя граница текущего года проверяется при вводе в форме.
     // При чтении не уничтожаем ранее сохранённый год из-за перевода часов.
     requireValid(!has(paper, 'year') || paper.year === null
       || (Number.isInteger(paper.year) && paper.year >= 1000 && paper.year <= 9999));
@@ -336,8 +470,7 @@ function showHint(text, input) {
 
 function clearHint() {
   hint.textContent = storageReadFailed ? STORAGE_READ_ERROR : '';
-  titleInput.removeAttribute('aria-invalid');
-  doiInput.removeAttribute('aria-invalid');
+  clearFieldErrors(addFields);
 }
 
 function renderStatusSelect(paper) {
@@ -367,12 +500,9 @@ function renderDeleteButton(paper) {
   return button;
 }
 
-function renderPaper(paper) {
-  const item = document.createElement('li');
-  item.className = 'paper';
-  item.dataset.id = paper.id;
-  item.dataset.status = paper.status;
-
+function renderBibliography(paper) {
+  const bibliography = document.createElement('div');
+  bibliography.className = 'paper-bibliography';
   const title = document.createElement('h3');
   title.className = 'paper-title';
   title.textContent = paper.title;
@@ -390,6 +520,37 @@ function renderPaper(paper) {
     doi.textContent = 'DOI не указан';
   }
 
+  const metadata = document.createElement('div');
+  metadata.className = 'paper-metadata';
+  for (const [name, label] of [['authors', 'Авторы'], ['year', 'Год публикации'], ['journal', 'Журнал'], ['category', 'Категория']]) {
+    if (paper[name] === '' || paper[name] === null) continue;
+    const line = document.createElement('p');
+    line.className = 'paper-meta';
+    line.textContent = `${label}: ${paper[name]}`;
+    metadata.append(line);
+  }
+  if (paper.keywords.length) {
+    const words = document.createElement('ul');
+    words.className = 'keyword-list';
+    words.setAttribute('aria-label', 'Ключевые слова');
+    for (const word of paper.keywords) {
+      const tag = document.createElement('li');
+      tag.className = 'keyword-tag';
+      tag.textContent = word;
+      words.append(tag);
+    }
+    metadata.append(words);
+  }
+  bibliography.append(title, doi, metadata);
+  return bibliography;
+}
+
+function renderPaper(paper) {
+  const item = document.createElement('li');
+  item.className = 'paper';
+  item.dataset.id = paper.id;
+  item.dataset.status = paper.status;
+
   const date = document.createElement('p');
   date.className = 'paper-date';
   date.textContent = `Добавлена ${formatDate(paper.addedAt)}`;
@@ -398,10 +559,24 @@ function renderPaper(paper) {
   footer.className = 'paper-footer';
   const actions = document.createElement('div');
   actions.className = 'paper-actions';
-  actions.append(renderStatusSelect(paper), renderDeleteButton(paper));
+  const edit = document.createElement('button');
+  edit.className = 'btn btn-secondary';
+  edit.type = 'button';
+  edit.textContent = 'Редактировать';
+  edit.setAttribute('aria-expanded', 'false');
+  const host = document.createElement('div');
+  host.className = 'paper-editor';
+  host.id = `paper-editor-${paper.id}`;
+  host.hidden = true;
+  edit.setAttribute('aria-controls', host.id);
+  edit.addEventListener('click', () => openEditor(paper.id, item, edit));
+  actions.append(renderStatusSelect(paper), edit, renderDeleteButton(paper));
   footer.append(date, actions);
 
-  item.append(title, doi, footer, renderNotes(paper));
+  const message = document.createElement('p');
+  message.className = 'record-status paper-message';
+  message.setAttribute('role', 'status');
+  item.append(renderBibliography(paper), footer, message, host, renderNotes(paper));
   return item;
 }
 
@@ -430,25 +605,14 @@ form.addEventListener('submit', (event) => {
     return;
   }
 
-  const title = titleInput.value.trim();
-  const doi = normalizeDoi(doiInput.value);
-
-  if (!title) {
-    showHint('Введите название статьи', titleInput);
-    return;
-  }
-  if (doi && !isValidDoi(doi)) {
-    showHint('DOI начинается с 10. и содержит /, например 10.1038/nature14539', doiInput);
-    return;
-  }
-  if (doi && papers.some((p) => p.doi.toLowerCase() === doi.toLowerCase())) {
-    showHint('Статья с таким DOI уже есть в списке', doiInput);
+  const result = readBibliography(addFields);
+  if (result.error) {
+    showHint(result.error, addFields[result.field]);
     return;
   }
 
   const paper = {
-    id: newId(), title, doi, addedAt: Date.now(), status: DEFAULT_STATUS, conclusions: '', quotes: [],
-    authors: '', year: null, journal: '', keywords: [], category: '',
+    ...result.values, id: newId(), addedAt: Date.now(), status: DEFAULT_STATUS, conclusions: '', quotes: [],
   };
   if (!savePapers([paper, ...papers])) {
     showHint(STORAGE_ERROR);
@@ -488,11 +652,13 @@ list.addEventListener('click', (event) => {
     ? `Удалить статью «${paper.title}» вместе с выводами и цитатами?`
     : `Удалить статью «${paper.title}»?`;
   if (!confirm(question)) return;
+  if (editor && editor.id === paper.id && !mayDiscardEditor()) return;
 
   if (!savePapers(papers.filter((p) => p.id !== paper.id))) {
     showHint(STORAGE_ERROR);
     return;
   }
+  if (editor && editor.id === paper.id) closeEditor(false);
   button.closest('.paper').remove();
   renderCounter();
   updateRecordsView();
@@ -504,13 +670,18 @@ list.addEventListener('click', (event) => {
 });
 
 // Начали исправлять поле — убираем подсказку
-[titleInput, doiInput].forEach((input) => {
+Object.values(addFields).forEach((input) => {
   input.addEventListener('input', () => {
     if (input.hasAttribute('aria-invalid')) clearHint();
   });
 });
 
-recordSearch.addEventListener('input', updateRecordsView);
+recordSearch.addEventListener('input', () => {
+  if (!mayDiscardEditor()) { recordSearch.value = acceptedRecordQuery; return; }
+  closeEditor(false);
+  acceptedRecordQuery = recordSearch.value;
+  updateRecordsView();
+});
 
 downloadButton.addEventListener('click', () => {
   const withRecords = papers.filter(hasRecords);

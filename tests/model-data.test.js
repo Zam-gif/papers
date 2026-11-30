@@ -67,14 +67,21 @@ function open(raw = null, faults = {}) {
   const elements = {};
   const writes = [];
   const blobs = [];
+  const confirmations = [];
   let stored = raw;
   const document = {
     getElementById: (id) => elements[id] ||= new Element(),
     createElement: (tag) => new Element(tag),
     body: new Element('body'),
   };
-  // Достаточно для сброса исходной формы после успешного добавления.
-  document.getElementById('paper-form').append(document.getElementById('title'), document.getElementById('doi'));
+  // Поля берутся из реальной разметки: сброс формы должен очищать и новые поля.
+  const markup = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const addMarkup = markup.match(/<form id="paper-form"[\s\S]*?<\/form>/)[0];
+  for (const match of addMarkup.matchAll(/<input\b[^>]*\bid="([^"]+)"[^>]*>/g)) {
+    const input = document.getElementById(match[1]);
+    input.tagName = 'input';
+    document.getElementById('paper-form').append(input);
+  }
   const context = vm.createContext({
     document,
     localStorage: {
@@ -90,14 +97,17 @@ function open(raw = null, faults = {}) {
         super('option'); this.textContent = text; this.value = value; this.selected = selected;
       }
     },
-    confirm: () => !faults.cancel,
+    confirm: (question) => {
+      confirmations.push(question);
+      return faults.confirm ? faults.confirm(question) : !faults.cancel;
+    },
     Blob: class { constructor(parts) { blobs.push(parts.join('')); } },
     URL: { createObjectURL: () => 'blob:test-only', revokeObjectURL() {} },
     setTimeout: (fn) => fn(),
   });
   vm.runInContext(source, context, { filename: 'script.js' });
   return {
-    elements, writes, blobs, faults,
+    elements, writes, blobs, faults, confirmations,
     eval: (code) => vm.runInContext(code, context),
     state: () => JSON.parse(vm.runInContext('JSON.stringify(papers)', context)),
     raw: () => stored,
@@ -295,6 +305,7 @@ function run() {
 }
 
 module.exports = run;
+module.exports.helpers = { open, legacy, extended };
 if (require.main === module) {
   const report = run(); console.log(JSON.stringify(report, null, 2));
   if (report.passed !== report.total) process.exitCode = 1;

@@ -17,12 +17,33 @@
     <form id="paper-form" class="card form" novalidate>
       <label class="field">
         <span class="label">Название статьи</span>
-        <input id="title" type="text" autocomplete="off" placeholder="Deep learning">
+        <input id="title" type="text" autocomplete="off" placeholder="Deep learning" required aria-describedby="hint">
       </label>
       <label class="field">
         <span class="label">DOI <span class="label-note">— можно вставить ссылку</span></span>
-        <input id="doi" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="10.1038/nature14539">
+        <input id="doi" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="10.1038/nature14539" aria-describedby="hint">
       </label>
+      <label class="field">
+        <span class="label">Авторы</span>
+        <input id="authors" type="text" placeholder="Yann LeCun; Yoshua Bengio; Geoffrey Hinton">
+      </label>
+      <label class="field">
+        <span class="label">Год публикации</span>
+        <input id="year" type="text" inputmode="numeric" placeholder="2015" aria-describedby="hint">
+      </label>
+      <label class="field">
+        <span class="label">Журнал</span>
+        <input id="journal" type="text" placeholder="Nature">
+      </label>
+      <label class="field">
+        <span class="label">Ключевые слова <span class="label-note">— через запятую</span></span>
+        <input id="keywords" type="text" placeholder="нейросети, обучение">
+      </label>
+      <label class="field">
+        <span class="label">Категория исследования</span>
+        <input id="category" type="text" placeholder="Искусственный интеллект">
+      </label>
+      <p class="record-help">Обязательно только название статьи.</p>
       <p id="hint" class="hint" role="alert"></p>
       <button type="submit" class="btn">Добавить</button>
     </form>
