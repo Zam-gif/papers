@@ -29,27 +29,78 @@ const downloadMessage = document.getElementById('download-message');
 let storageReadFailed = false;
 let papers = loadPapers();
 
+// Общая проверка перед чтением и записью: не удаляем повреждённые записи молча.
+// Значения по умолчанию нужны старым статьям и не записываются при открытии.
+function preparePapers(data) {
+  const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+  const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+  const requireValid = (condition) => {
+    if (!condition) throw new Error('Неподдерживаемая структура библиотеки');
+  };
+  requireValid(Array.isArray(data));
+  const ids = new Set();
+  const reserveId = (object) => {
+    if (!has(object, 'id')) return;
+    requireValid(typeof object.id === 'string' && object.id.trim().length > 0 && !ids.has(object.id));
+    ids.add(object.id);
+  };
+
+  // Сначала резервируем все существующие ID, затем создаём только отсутствующие.
+  for (const paper of data) {
+    requireValid(isObject(paper) && typeof paper.title === 'string' && paper.title.trim().length > 0);
+    reserveId(paper);
+    for (const field of ['doi', 'conclusions', 'authors', 'journal', 'category']) {
+      requireValid(!has(paper, field) || typeof paper[field] === 'string');
+    }
+    requireValid(!has(paper, 'addedAt') || (Number.isFinite(paper.addedAt)
+      && Number.isFinite(new Date(paper.addedAt).getTime())));
+    requireValid(!has(paper, 'status') || (typeof paper.status === 'string' && has(STATUSES, paper.status)));
+    // Верхняя граница текущего года проверяется в форме будущего шага 2.
+    // При чтении не уничтожаем ранее сохранённый год из-за перевода часов.
+    requireValid(!has(paper, 'year') || paper.year === null
+      || (Number.isInteger(paper.year) && paper.year >= 1000 && paper.year <= 9999));
+    requireValid(!has(paper, 'keywords') || (Array.isArray(paper.keywords)
+      && paper.keywords.every((word) => typeof word === 'string')));
+    requireValid(!has(paper, 'quotes') || Array.isArray(paper.quotes));
+    for (const quote of has(paper, 'quotes') ? paper.quotes : []) {
+      requireValid(isObject(quote) && typeof quote.text === 'string' && quote.text.trim().length > 0
+        && Number.isSafeInteger(quote.page) && quote.page > 0);
+      reserveId(quote);
+    }
+  }
+
+  const missingId = () => {
+    const base = newId();
+    let id = base;
+    let suffix = 0;
+    while (ids.has(id)) id = `${base}-${++suffix}`;
+    ids.add(id);
+    return id;
+  };
+  return data.map((paper) => ({
+    ...paper,
+    id: has(paper, 'id') ? paper.id : missingId(),
+    doi: has(paper, 'doi') ? paper.doi : '',
+    addedAt: has(paper, 'addedAt') ? paper.addedAt : Date.now(),
+    status: has(paper, 'status') ? paper.status : DEFAULT_STATUS,
+    conclusions: has(paper, 'conclusions') ? paper.conclusions : '',
+    quotes: (has(paper, 'quotes') ? paper.quotes : []).map((quote) => ({
+      ...quote,
+      id: has(quote, 'id') ? quote.id : missingId(),
+    })),
+    authors: has(paper, 'authors') ? paper.authors : '',
+    year: has(paper, 'year') ? paper.year : null,
+    journal: has(paper, 'journal') ? paper.journal : '',
+    keywords: has(paper, 'keywords') ? [...paper.keywords] : [],
+    category: has(paper, 'category') ? paper.category : '',
+  }));
+}
+
 function loadPapers() {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored === null) return [];
-    const data = JSON.parse(stored);
-    if (!Array.isArray(data)) throw new Error('Сохранённая библиотека должна быть массивом');
-    return data
-      .filter((p) => p && typeof p.title === 'string' && p.title.trim())
-      .map((p) => ({
-        id: String(p.id || newId()),
-        title: p.title,
-        doi: typeof p.doi === 'string' ? p.doi : '',
-        addedAt: Number.isFinite(p.addedAt) ? p.addedAt : Date.now(),
-        // статьи, добавленные до статусов, получают «Прочитать»
-        status: STATUSES[p.status] ? p.status : DEFAULT_STATUS,
-        conclusions: typeof p.conclusions === 'string' ? p.conclusions : '',
-        quotes: Array.isArray(p.quotes) ? p.quotes
-          .filter((q) => q && typeof q.text === 'string' && q.text.trim()
-            && Number.isSafeInteger(q.page) && q.page > 0)
-          .map((q) => ({ id: newId(), text: q.text, page: q.page })) : [],
-      }));
+    return preparePapers(JSON.parse(stored));
   } catch {
     storageReadFailed = true;
     return [];
@@ -59,8 +110,9 @@ function loadPapers() {
 function savePapers(nextPapers) {
   if (storageReadFailed) return false;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(nextPapers));
-    papers = nextPapers;
+    const prepared = preparePapers(nextPapers);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(prepared));
+    papers = prepared;
     return true;
   } catch {
     return false;
@@ -394,7 +446,10 @@ form.addEventListener('submit', (event) => {
     return;
   }
 
-  const paper = { id: newId(), title, doi, addedAt: Date.now(), status: DEFAULT_STATUS, conclusions: '', quotes: [] };
+  const paper = {
+    id: newId(), title, doi, addedAt: Date.now(), status: DEFAULT_STATUS, conclusions: '', quotes: [],
+    authors: '', year: null, journal: '', keywords: [], category: '',
+  };
   if (!savePapers([paper, ...papers])) {
     showHint(STORAGE_ERROR);
     return;
