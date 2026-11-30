@@ -70,7 +70,13 @@ function open(raw = null, faults = {}) {
   const confirmations = [];
   let stored = raw;
   const document = {
-    getElementById: (id) => elements[id] ||= new Element(),
+    getElementById: (id) => {
+      if (!elements[id]) {
+        elements[id] = new Element();
+        elements[id].value = faults.initialValues?.[id] ?? '';
+      }
+      return elements[id];
+    },
     createElement: (tag) => new Element(tag),
     body: new Element('body'),
   };

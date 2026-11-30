@@ -58,8 +58,37 @@
         <button id="clear-library-search" class="btn btn-secondary" type="button">Очистить поиск по библиотеке</button>
         <label class="field" for="record-search">
           <span class="label">Поиск по записям</span>
-          <input id="record-search" type="search" placeholder="Слово из вывода или цитаты" aria-describedby="search-result">
+          <input id="record-search" type="search" autocomplete="off" placeholder="Слово из вывода или цитаты" aria-describedby="search-result">
         </label>
+        <fieldset class="library-filters">
+          <legend>Фильтры библиотеки</legend>
+          <div class="filter-grid">
+            <label class="field" for="filter-status">
+              <span class="label">Статус чтения</span>
+              <select id="filter-status" autocomplete="off" aria-describedby="search-result">
+                <option value="">Все статусы</option>
+                <option value="toread">Прочитать</option>
+                <option value="reading">Читаю</option>
+                <option value="done">Прочитано</option>
+              </select>
+            </label>
+            <label class="field" for="filter-year">
+              <span class="label">Год публикации</span>
+              <select id="filter-year" autocomplete="off" aria-describedby="search-result">
+                <option value="">Все годы</option>
+                <option value="missing">Год не указан</option>
+              </select>
+            </label>
+            <label class="field" for="filter-category">
+              <span class="label">Категория исследования</span>
+              <select id="filter-category" autocomplete="off" aria-describedby="search-result">
+                <option value="">Все категории</option>
+                <option value="missing">Без категории</option>
+              </select>
+            </label>
+          </div>
+          <button id="reset-library-filters" class="btn btn-secondary" type="button">Сбросить фильтры и поиск</button>
+        </fieldset>
         <p id="search-result" class="record-help" role="status"></p>
         <button id="download-records" class="btn" type="button" disabled>Скачать записи</button>
         <p id="download-help" class="record-help">Пока нет сохранённых записей.</p>
@@ -67,7 +96,7 @@
         <p id="download-message" class="hint" role="alert"></p>
       </div>
       <p id="empty" class="empty">Список пуст — добавьте первую статью.</p>
-      <p id="no-results" class="empty" hidden>Статьи не найдены. Измените или очистите поисковые запросы.</p>
+      <p id="no-results" class="empty" hidden>Статьи не найдены. Измените или сбросьте условия поиска и фильтры.</p>
       <ul id="list" class="list"></ul>
     </section>
   </main>

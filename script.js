@@ -27,6 +27,10 @@ const counter = document.getElementById('counter');
 const librarySearch = document.getElementById('library-search');
 const clearLibrarySearch = document.getElementById('clear-library-search');
 const recordSearch = document.getElementById('record-search');
+const statusFilter = document.getElementById('filter-status');
+const yearFilter = document.getElementById('filter-year');
+const categoryFilter = document.getElementById('filter-category');
+const resetFilters = document.getElementById('reset-library-filters');
 const searchResult = document.getElementById('search-result');
 const noResults = document.getElementById('no-results');
 const downloadButton = document.getElementById('download-records');
@@ -36,7 +40,56 @@ const downloadMessage = document.getElementById('download-message');
 let storageReadFailed = false;
 let papers = loadPapers();
 let editor = null;
-const acceptedQueries = new Map([librarySearch, recordSearch].map((input) => [input, input.value]));
+const conditionInputs = [librarySearch, recordSearch, statusFilter, yearFilter, categoryFilter];
+// Условия — состояние текущего сеанса, при новом запуске начинаем со всей библиотеки.
+conditionInputs.forEach((input) => { input.value = ''; });
+const acceptedConditions = new Map(conditionInputs.map((input) => [input, input.value]));
+
+function categoryKey(category) {
+  const name = category.trim().toLocaleLowerCase('ru');
+  return name ? `category:${name}` : 'missing';
+}
+
+function syncFilterOptions(select, options) {
+  const selected = select.value;
+  const previous = [...select.children];
+  // Не пересоздаём неизменившиеся варианты при каждом введённом символе.
+  if (previous.length === options.length && options.every(([value, label], index) =>
+    previous[index].value === value && previous[index].textContent === label)) return;
+  select.replaceChildren(...options.map(([value, label]) => new Option(label, value, false, value === selected)));
+  select.value = selected;
+}
+
+function updateFilterOptions() {
+  syncFilterOptions(statusFilter, [['', 'Все статусы'], ...Object.entries(STATUSES)]);
+  const years = new Set(papers.filter((p) => p.year !== null).map((p) => p.year));
+  // Исчезнувший выбранный год остаётся выбранным и даёт пустую выдачу.
+  if (yearFilter.value && yearFilter.value !== 'missing') years.add(Number(yearFilter.value));
+  syncFilterOptions(yearFilter, [['', 'Все годы'], ['missing', 'Год не указан'],
+    ...[...years].sort((a, b) => b - a).map((year) => [String(year), String(year)])]);
+
+  const categories = new Map();
+  for (const paper of papers) {
+    const key = categoryKey(paper.category);
+    if (key !== 'missing' && !categories.has(key)) categories.set(key, paper.category.trim());
+  }
+  const selected = categoryFilter.value;
+  if (selected && selected !== 'missing' && !categories.has(selected)) {
+    const option = [...categoryFilter.children].find((item) => item.value === selected);
+    categories.set(selected, option.textContent.slice('Категория: '.length));
+  }
+  const categoryOptions = [...categories].sort((a, b) => a[1].localeCompare(b[1], 'ru', { sensitivity: 'base' }));
+  syncFilterOptions(categoryFilter, [['', 'Все категории'], ['missing', 'Без категории'],
+    ...categoryOptions.map(([value, name]) => [value, `Категория: ${name}`])]);
+}
+
+function matchesFilters(paper) {
+  const statusMatches = !statusFilter.value || paper.status === statusFilter.value;
+  const yearMatches = !yearFilter.value || (yearFilter.value === 'missing'
+    ? paper.year === null : paper.year === Number(yearFilter.value));
+  const categoryMatches = !categoryFilter.value || categoryKey(paper.category) === categoryFilter.value;
+  return statusMatches && yearMatches && categoryMatches;
+}
 
 function searchCriteria() {
   return {
@@ -54,13 +107,13 @@ function matchesSearch(paper, criteria) {
   return libraryMatches && recordsMatch;
 }
 
-function changeSearch(input, value) {
-  const previous = acceptedQueries.get(input);
+function changeCondition(input, value) {
+  const previous = acceptedConditions.get(input);
   if (value === previous) return true;
   if (!mayDiscardEditor()) { input.value = previous; return false; }
   closeEditor(false);
   input.value = value;
-  acceptedQueries.set(input, value);
+  acceptedConditions.set(input, value);
   updateRecordsView();
   return true;
 }
@@ -299,11 +352,12 @@ function hasRecords(paper) {
 
 // Фильтруем существующие карточки, не теряя введённые, но ещё не сохранённые выводы.
 function updateRecordsView() {
+  updateFilterOptions();
   const criteria = searchCriteria();
   let found = 0;
   for (const item of list.children) {
     const paper = papers.find((p) => p.id === item.dataset.id);
-    const matches = matchesSearch(paper, criteria);
+    const matches = matchesSearch(paper, criteria) && matchesFilters(paper);
     item.hidden = !matches;
     if (matches) found++;
     // Совпавшие записи сразу доступны для чтения.
@@ -653,7 +707,7 @@ form.addEventListener('submit', (event) => {
   titleInput.focus();
 });
 
-// Смена статуса: меняем только карточку и счётчики, фокус остаётся на списке
+// Смена статуса также пересчитывает выдачу при активном фильтре.
 list.addEventListener('change', (event) => {
   const select = event.target.closest('select[data-id]');
   if (!select) return;
@@ -665,8 +719,11 @@ list.addEventListener('change', (event) => {
     showHint(STORAGE_ERROR);
     return;
   }
-  select.closest('.paper').dataset.status = select.value;
+  const item = select.closest('.paper');
+  item.dataset.status = select.value;
   renderCounter();
+  updateRecordsView();
+  if (item.hidden) librarySearch.focus();
 });
 
 // Удаление: спрашиваем подтверждение, потом убираем из списка и localStorage
@@ -694,7 +751,7 @@ list.addEventListener('click', (event) => {
   // фокус — на следующую статью, а если статей нет — на поле названия
   const visible = [...list.children].filter((item) => !item.hidden);
   const next = visible.find((item) => [...list.children].indexOf(item) >= index) || visible[visible.length - 1];
-  const searchActive = librarySearch.value.trim() || recordSearch.value.trim();
+  const searchActive = conditionInputs.some((input) => input.value.trim());
   (next ? next.querySelector('.btn-delete[data-id]') : searchActive ? librarySearch : titleInput).focus();
 });
 
@@ -706,11 +763,28 @@ Object.values(addFields).forEach((input) => {
 });
 
 [librarySearch, recordSearch].forEach((input) => {
-  input.addEventListener('input', () => changeSearch(input, input.value));
+  input.addEventListener('input', () => changeCondition(input, input.value));
 });
 
 clearLibrarySearch.addEventListener('click', () => {
-  if (changeSearch(librarySearch, '')) librarySearch.focus();
+  if (changeCondition(librarySearch, '')) librarySearch.focus();
+});
+
+[statusFilter, yearFilter, categoryFilter].forEach((input) => {
+  input.addEventListener('change', () => changeCondition(input, input.value));
+});
+
+resetFilters.addEventListener('click', () => {
+  if (conditionInputs.some((input) => input.value !== '')) {
+    if (!mayDiscardEditor()) return;
+    closeEditor(false);
+    for (const input of conditionInputs) {
+      input.value = '';
+      acceptedConditions.set(input, '');
+    }
+    updateRecordsView();
+  }
+  librarySearch.focus();
 });
 
 downloadButton.addEventListener('click', () => {
