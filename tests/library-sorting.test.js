@@ -25,6 +25,7 @@ function search(app, value, field = 'library-search') { app.elements[field].valu
 function filter(app, field, value) { app.elements['filter-' + field].value = value; app.elements['filter-' + field].fire('change'); }
 function reset(app) { app.elements['reset-library-filters'].fire('click'); }
 function edit(app, id = 'paper-A') {
+  app.elements['nav-library'].fire('click');
   card(app, id).querySelector('.paper-actions').children.find((item) => item.textContent === 'Редактировать').fire('click');
   return app.eval('editor');
 }

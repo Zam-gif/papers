@@ -50,16 +50,17 @@ function run() {
     assert.ok(nodes.find((item) => item.tagName === 'nav').attributes['aria-label']);
     assert.ok(nodes.some((item) => item.tagName === 'a' && item.attributes.href === '#main-content' && item.className === 'skip-link'));
   });
-  test('existing form, toolbar, cards and notes belong to one library view inside main', () => {
+  test('shared form belongs to modal, toolbar/cards/notes stay in Library', () => {
     const app = library();
-    for (const id of ['paper-form', 'counter', 'library-search', 'record-search', 'filter-status', 'filter-year',
+    for (const id of ['counter', 'library-search', 'record-search', 'filter-status', 'filter-year',
       'filter-category', 'library-sort', 'download-records', 'list']) {
       assert.equal(app.elements[id].closest('.app-view'), app.elements['library-view']);
       assert.equal(app.elements[id].closest('main'), app.elements['main-content']);
     }
     assert.equal(card(app).closest('main'), app.elements['main-content']);
     assert.equal(card(app).querySelector('.notes-form').closest('main'), app.elements['main-content']);
-    assert.equal(app.elements['paper-form'].closest('.add-paper-panel').className, 'card add-paper-panel');
+    assert.equal(app.elements['paper-form'].closest('dialog'), app.elements['paper-modal']);
+    assert.equal(app.elements['paper-form'].closest('main'), undefined);
   });
   test('only implemented Dashboard and Library navigation is present, without decorative future buttons', () => {
     const app = library(); const nav = app.elements['nav-library'].parentElement;
@@ -90,12 +91,12 @@ function run() {
     assert.equal(card(app), item); assert.equal(item.querySelector('.notes-form'), notes);
     assert.equal(app.elements['library-view'].hidden, false); assert.equal(app.raw(), before); assert.equal(app.writes.length, 0);
   });
-  test('header Add Paper scrolls to the existing form and focuses the same title input, without saving', () => {
+  test('header Add Paper opens shared dialog and focuses same title input without saving', () => {
     const app = library(); const form = app.elements['paper-form']; const before = app.raw();
+    app.elements['add-paper-shortcut'].fire('click');
     app.elements.title.value = 'Черновик новой статьи'; app.elements.authors.value = 'Автор';
     app.elements['add-paper-shortcut'].fire('click');
-    assert.equal(app.eval('document.activeElement'), app.elements.title); assert.equal(form.scrollCalls.length, 1);
-    assert.equal(form.scrollCalls[0].block, 'start'); assert.equal(form.scrollCalls[0].behavior, 'auto');
+    assert.equal(app.eval('document.activeElement'), app.elements.title); assert.equal(app.elements['paper-modal'].open, true);
     assert.equal(app.elements.title.value, 'Черновик новой статьи'); assert.equal(app.elements.authors.value, 'Автор');
     assert.equal(app.elements['paper-form'], form); assert.equal(app.state().length, 2); assert.equal(app.raw(), before); assert.equal(app.writes.length, 0);
   });
@@ -111,11 +112,11 @@ function run() {
     assert.equal(quote.value, 'Черновик цитаты'); assert.equal(page.value, '99'); assert.equal(a.querySelector('.paper-notes').open, true);
     assert.equal(app.raw(), before); assert.equal(app.writes.length, 0); assert.equal(app.confirmations.length, 0);
   });
-  test('Library reselect and Add Paper keep dirty bibliography editor because no section is left', () => {
+  test('Library reselect keeps editor; refusing switch to Add retains dirty modal', () => {
     const app = library(); const ed = edit(app); ed.fields.journal.value = 'Черновик журнала';
     app.faults.cancel = true; app.elements['nav-library'].fire('click'); app.elements['add-paper-shortcut'].fire('click');
     assert.equal(app.eval('editor'), ed); assert.equal(ed.fields.journal.value, 'Черновик журнала');
-    assert.equal(ed.host.hidden, false); assert.equal(app.confirmations.length, 0); assert.equal(app.writes.length, 0);
+    assert.equal(ed.host.hidden, false); assert.equal(app.confirmations.length, 1); assert.equal(app.writes.length, 0);
   });
   test('Dashboard navigation preserves dirty bibliography in the hidden Library without discarding', () => {
     const app = library(); const ed = edit(app); ed.fields.title.value = 'Черновик';
@@ -179,6 +180,7 @@ function run() {
     app.add('Введённая статья', '10.1234/draft'); app.elements['nav-library'].fire('click');
     assert.equal(app.elements.title.value, 'Введённая статья'); assert.match(app.elements.hint.textContent, /Не удалось сохранить/);
     const ed = edit(app); ed.fields.title.value = 'Не записано'; ed.host.querySelector('form').fire('submit');
+    app.faults.cancel = true;
     app.elements['add-paper-shortcut'].fire('click'); assert.equal(app.eval('editor'), ed); assert.equal(ed.fields.title.value, 'Не записано');
     assert.equal(app.raw(), before); assert.equal(app.writes.length, 0);
   });
@@ -186,8 +188,9 @@ function run() {
     const app = open(); app.elements['nav-library'].fire('click'); app.elements['add-paper-shortcut'].fire('click');
     assert.deepEqual(app.state(), []); assert.equal(app.elements.list.children.length, 0); assert.equal(app.raw(), null); assert.equal(app.writes.length, 0);
   });
-  test('shell permits implemented library table but no premature modal or theme controls/dependencies', () => {
-    assert.doesNotMatch(html, /<dialog\b|<canvas\b|id="theme-toggle"|type="module"|https?:\/\//);
+  test('shell has one implemented modal and table without premature theme/dependencies', () => {
+    assert.doesNotMatch(html, /<canvas\b|id="theme-toggle"|type="module"|https?:\/\//);
+    assert.equal((html.match(/<dialog\b/g) || []).length, 1);
     assert.match(html, /id="library-table"/);
     assert.equal((html.match(/<script\b/g) || []).length, 1);
     assert.match(html, /<script src="script.js"><\/script>/); assert.match(html, /href="styles.css"/);

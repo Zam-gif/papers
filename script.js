@@ -55,10 +55,7 @@ function navigateToSection(sectionId, focusHeading = true) {
 }
 
 function focusAddPaperForm() {
-  if (!navigateToSection('library', false)) return;
-  // Сохраняем существующие DOM-узлы: оболочка не рендерит формы/черновики заново.
-  form.scrollIntoView({ block: 'start', behavior: 'auto' });
-  titleInput.focus({ preventScroll: true });
+  openAddPaperModal();
 }
 
 const form = document.getElementById('paper-form');
@@ -70,6 +67,14 @@ const PAPER_FIELDS = {
 };
 const addFields = Object.fromEntries(Object.keys(PAPER_FIELDS).map((name) => [name, document.getElementById(name)]));
 const hint = document.getElementById('hint');
+const paperModal = document.getElementById('paper-modal');
+const modalBody = document.getElementById('paper-modal-body');
+const modalHeading = document.getElementById('paper-modal-heading');
+const formStatus = document.getElementById('paper-status');
+const appMessage = document.getElementById('app-message');
+const MODAL_DISCARD_QUESTION = 'Отменить несохранённые изменения?';
+let modalSession = null;
+formStatus.value = DEFAULT_STATUS;
 const list = document.getElementById('list');
 const empty = document.getElementById('empty');
 const counter = document.getElementById('counter');
@@ -118,15 +123,10 @@ function setLibraryMode(mode) {
 function openPaperDetails(id, action = 'details', button = null) {
   const item = paperCard(id);
   if (!item || item.hidden) return false;
-  // Нельзя незаметно спрятать редактор другой статьи, если сброс отменён.
-  if (action === 'edit' && editor && editor.id !== id) {
-    if (!mayDiscardEditor()) return false;
-    closeEditor(false);
-  }
+  if (action === 'edit') return openEditor(id, item, button);
   detailPaperId = id;
   syncLibraryPresentation();
-  if (action === 'edit') openEditor(id, item, button);
-  else if (action === 'notes') {
+  if (action === 'notes') {
     item.querySelector('.paper-notes').open = true;
     item.querySelector('.notes-form').querySelector('textarea').focus();
   } else {
@@ -178,7 +178,8 @@ function createLibraryRow(id, mobile) {
     button.append(libraryActionIcon(key));
     button.setAttribute('title', label);
     button.type = 'button'; button.dataset.action = key;
-    if (key !== 'delete') button.setAttribute('aria-controls', 'library-detail-panel');
+    if (key !== 'delete') button.setAttribute('aria-controls', key === 'edit' ? 'paper-modal' : 'library-detail-panel');
+    if (key === 'edit') button.setAttribute('aria-haspopup', 'dialog');
     button.addEventListener('click', () => {
       if (key === 'delete') deletePaper({ target: paperCard(id).querySelector('.btn-delete[data-id]') });
       else openPaperDetails(id, key, button);
@@ -221,12 +222,6 @@ function syncLibraryPresentation() {
   const selected = [...list.children].find(item => item.dataset.id === detailPaperId && !item.hidden);
   detailPanel.hidden = libraryMode !== 'table' || !selected;
   if (!detailPanel.hidden) detailContent.append(selected);
-  if (editor) {
-    const canonical = [...paperCard(editor.id).querySelector('.paper-actions').children].find(node => node.textContent === 'Редактировать');
-    // При смене режима инициатор может стать скрытым. Возврат фокуса — к общей карточке.
-    editor.button = canonical;
-    canonical.setAttribute('aria-expanded', 'true');
-  }
 }
 const conditionInputs = [librarySearch, recordSearch, statusFilter, yearFilter, categoryFilter, sortSelect];
 const defaultConditionValue = (input) => input === sortSelect ? DEFAULT_SORT : '';
@@ -611,105 +606,82 @@ function clearFieldErrors(fields) {
   Object.values(fields).forEach((field) => field.removeAttribute('aria-invalid'));
 }
 
-function editorIsDirty() {
-  return editor && Object.keys(PAPER_FIELDS).some((name) => editor.fields[name].value !== editor.initial[name]);
+function modalValues() {
+  return { ...Object.fromEntries(Object.entries(addFields).map(([name, input]) => [name, input.value])), status: formStatus.value };
 }
 
-function mayDiscardEditor() {
-  return !editorIsDirty() || confirm('Сбросить несохранённые изменения статьи?');
+function modalIsDirty() {
+  return Boolean(modalSession && Object.entries(modalValues()).some(([name, value]) => value !== modalSession.initial[name]));
+}
+
+function editorIsDirty() { return Boolean(editor && modalIsDirty()); }
+function mayDiscardEditor() { return !editorIsDirty() || confirm(MODAL_DISCARD_QUESTION); }
+
+function focusModalReturn(session, savedId = null) {
+  if (!session) return;
+  const saved = savedId && paperCard(savedId);
+  if (activeSection === 'library' && saved?.hidden) { librarySearch.focus(); return; }
+  const target = session.returnTarget;
+  if (target?.isConnected && !target.disabled && target.getClientRects().length) {
+    target.focus({ preventScroll: true }); return;
+  }
+  (activeSection === 'library' ? librarySearch : document.getElementById(APP_SECTIONS[activeSection].headingId)).focus({ preventScroll: true });
+}
+
+// Принудительное завершение вызывается только после отдельного согласия либо успешной записи.
+function finishPaperModal(restoreFocus = true, savedId = null) {
+  const session = modalSession;
+  if (editor) editor.button.setAttribute('aria-expanded', 'false');
+  editor = null;
+  modalSession = null;
+  if (paperModal.open) paperModal.close();
+  modalBody.hidden = true;
+  form.reset(); formStatus.value = DEFAULT_STATUS;
+  clearFieldErrors({ ...addFields, status: formStatus }); hint.textContent = '';
+  if (restoreFocus) focusModalReturn(session, savedId);
 }
 
 function closeEditor(restoreFocus = true) {
-  if (!editor) return;
-  const { host, button, id } = editor;
-  host.replaceChildren();
-  host.hidden = true;
-  button.setAttribute('aria-expanded', 'false');
-  editor = null;
-  if (restoreFocus) {
-    const canonical = [...paperCard(id).querySelector('.paper-actions').children].find(node => node.textContent === 'Редактировать');
-    (canonical || button).focus();
-  }
+  if (editor) finishPaperModal(restoreFocus);
 }
 
-function openEditor(id, item, button) {
-  if (editor && editor.id === id) { editor.fields.title.focus(); return; }
-  if (!mayDiscardEditor()) return;
-  closeEditor(false);
-  const paper = papers.find((p) => p.id === id);
-  const host = item.querySelector('.paper-editor');
-  const editForm = document.createElement('form');
-  editForm.className = 'edit-form';
-  editForm.noValidate = true;
-  const heading = document.createElement('h4');
-  heading.textContent = 'Редактирование статьи';
-  editForm.append(heading);
-  const fields = {};
-  const initial = {};
-  const message = document.createElement('p');
-  message.className = 'hint';
-  message.id = `edit-hint-${id}`;
-  message.setAttribute('role', 'alert');
-  for (const [name, text] of Object.entries(PAPER_FIELDS)) {
-    const label = document.createElement('label');
-    label.className = 'field';
-    const caption = document.createElement('span');
-    caption.className = 'label';
-    caption.textContent = text;
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.required = name === 'title';
-    input.value = name === 'keywords' ? paper.keywords.join(', ') : String(paper[name] ?? '');
-    input.setAttribute('aria-describedby', message.id);
-    if (name === 'year') input.inputMode = 'numeric';
-    if (name === 'doi') { input.inputMode = 'url'; input.spellcheck = false; input.autocapitalize = 'off'; }
-    fields[name] = input;
-    initial[name] = input.value;
-    input.addEventListener('input', () => { clearFieldErrors(fields); message.textContent = ''; });
-    label.append(caption, input);
-    editForm.append(label);
+function requestModalClose() {
+  if (!modalSession) return true;
+  if (modalIsDirty() && !confirm(MODAL_DISCARD_QUESTION)) return false;
+  finishPaperModal();
+  return true;
+}
+
+function beginPaperModal(mode, paper, button) {
+  if (modalSession) {
+    if (modalSession.mode === mode && modalSession.id === (paper?.id ?? null)) { titleInput.focus(); return true; }
+    if (modalIsDirty() && !confirm(MODAL_DISCARD_QUESTION)) return false;
+    finishPaperModal(false);
   }
-  const actions = document.createElement('div');
-  actions.className = 'edit-actions';
-  const save = document.createElement('button');
-  save.className = 'btn';
-  save.type = 'submit';
-  save.textContent = 'Сохранить изменения';
-  const cancel = document.createElement('button');
-  cancel.className = 'btn btn-secondary';
-  cancel.type = 'button';
-  cancel.textContent = 'Отмена';
-  cancel.addEventListener('click', () => closeEditor());
-  actions.append(save, cancel);
-  editForm.append(message, actions);
-  editForm.addEventListener('submit', (event) => {
-    event.preventDefault();
-    clearFieldErrors(fields);
-    const result = readBibliography(fields, id);
-    if (result.error) {
-      message.textContent = result.error;
-      fields[result.field].setAttribute('aria-invalid', 'true');
-      fields[result.field].focus();
-      return;
-    }
-    // Берём актуальную статью: статус, выводы и цитаты могли измениться при открытой форме.
-    if (!updatePaper(id, result.values)) { message.textContent = STORAGE_ERROR; return; }
-    const current = papers.find((p) => p.id === id);
-    const bibliography = item.querySelector('.paper-bibliography');
-    bibliography.replaceChildren(...renderBibliography(current).children);
-    item.querySelector('.btn-delete[data-id]').setAttribute('aria-label', `Удалить статью «${current.title}»`);
-    item.querySelector('.quote-list').setAttribute('aria-label', `Цитаты статьи «${current.title}»`);
-    closeEditor(false);
-    item.querySelector('.paper-message').textContent = 'Изменения сохранены';
-    updateRecordsView();
-    (item.hidden ? librarySearch : [...item.querySelector('.paper-actions').children].find(node => node.textContent === 'Редактировать')).focus();
-  });
-  item.querySelector('.paper-message').textContent = '';
-  editor = { id, host, fields, initial, button };
-  host.append(editForm);
-  host.hidden = false;
-  button.setAttribute('aria-expanded', 'true');
-  fields.title.focus();
+  form.reset(); formStatus.value = paper?.status || DEFAULT_STATUS;
+  clearFieldErrors({ ...addFields, status: formStatus }); hint.textContent = storageReadFailed ? STORAGE_READ_ERROR : '';
+  for (const [name, field] of Object.entries(addFields)) {
+    field.value = paper ? (name === 'keywords' ? paper.keywords.join(', ') : String(paper[name] ?? '')) : '';
+  }
+  modalHeading.textContent = mode === 'edit' ? 'Редактировать статью' : 'Добавить статью';
+  modalSession = { mode, id: paper?.id ?? null, initial: modalValues(), returnTarget: button || document.activeElement };
+  modalBody.hidden = false;
+  if (mode === 'edit') {
+    const initial = Object.fromEntries(Object.keys(PAPER_FIELDS).map(name => [name, addFields[name].value]));
+    editor = { id: paper.id, host: modalBody, fields: addFields, initial, button, initialStatus: paper.status };
+    button.setAttribute('aria-expanded', 'true');
+  }
+  if (!paperModal.open) paperModal.showModal();
+  titleInput.focus({ preventScroll: true });
+  return true;
+}
+
+function openAddPaperModal() { return beginPaperModal('add', null, addPaperShortcut); }
+
+function openEditor(id, item, button) {
+  const paper = papers.find(p => p.id === id);
+  if (!paper) return false;
+  return beginPaperModal('edit', paper, button);
 }
 
 // Общая проверка перед чтением и записью: не удаляем повреждённые записи молча.
@@ -1028,6 +1000,7 @@ function formatDate(timestamp) {
 
 function showHint(text, input) {
   hint.textContent = text;
+  if (!paperModal.open) { appMessage.textContent = text; appMessage.dataset.error = 'true'; }
   if (input) {
     input.setAttribute('aria-invalid', 'true');
     input.focus();
@@ -1036,7 +1009,7 @@ function showHint(text, input) {
 
 function clearHint() {
   hint.textContent = storageReadFailed ? STORAGE_READ_ERROR : '';
-  clearFieldErrors(addFields);
+  clearFieldErrors({ ...addFields, status: formStatus });
 }
 
 function renderStatusSelect(paper) {
@@ -1130,11 +1103,8 @@ function renderPaper(paper) {
   edit.type = 'button';
   edit.textContent = 'Редактировать';
   edit.setAttribute('aria-expanded', 'false');
-  const host = document.createElement('div');
-  host.className = 'paper-editor';
-  host.id = `paper-editor-${paper.id}`;
-  host.hidden = true;
-  edit.setAttribute('aria-controls', host.id);
+  edit.setAttribute('aria-controls', 'paper-modal');
+  edit.setAttribute('aria-haspopup', 'dialog');
   edit.addEventListener('click', () => openEditor(paper.id, item, edit));
   actions.append(renderStatusSelect(paper), edit, renderDeleteButton(paper));
   footer.append(date, actions);
@@ -1142,7 +1112,7 @@ function renderPaper(paper) {
   const message = document.createElement('p');
   message.className = 'record-status paper-message';
   message.setAttribute('role', 'status');
-  item.append(renderBibliography(paper), footer, message, host, renderNotes(paper));
+  item.append(renderBibliography(paper), footer, message, renderNotes(paper));
   return item;
 }
 
@@ -1166,29 +1136,42 @@ function render() {
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   clearHint();
-  if (storageReadFailed) {
-    showHint(STORAGE_READ_ERROR);
-    return;
+  if (storageReadFailed) { showHint(STORAGE_READ_ERROR); return; }
+  const id = editor?.id ?? null;
+  const result = readBibliography(addFields, id);
+  if (result.error) { showHint(result.error, addFields[result.field]); return; }
+  if (!Object.prototype.hasOwnProperty.call(STATUSES, formStatus.value)) {
+    showHint('Выберите статус чтения', formStatus); return;
   }
-
-  const result = readBibliography(addFields);
-  if (result.error) {
-    showHint(result.error, addFields[result.field]);
-    return;
+  const session = modalSession;
+  let savedId;
+  if (id) {
+    const current = papers.find(p => p.id === id);
+    if (!current) { showHint('Статья больше не найдена. Закройте окно и обновите библиотеку.'); return; }
+    const status = formStatus.value === editor.initialStatus ? current.status : formStatus.value;
+    if (!updatePaper(id, { ...result.values, status })) { showHint(STORAGE_ERROR); return; }
+    const item = paperCard(id);
+    const saved = papers.find(p => p.id === id);
+    item.querySelector('.paper-bibliography').replaceChildren(...renderBibliography(saved).children);
+    item.querySelector('select').value = saved.status;
+    item.dataset.status = saved.status;
+    item.querySelector('.btn-delete[data-id]').setAttribute('aria-label', `Удалить статью «${saved.title}»`);
+    item.querySelector('.quote-list').setAttribute('aria-label', `Цитаты статьи «${saved.title}»`);
+    item.querySelector('.paper-message').textContent = 'Изменения сохранены';
+    savedId = id;
+  } else {
+    const paper = { ...result.values, id: newId(), addedAt: Date.now(), status: formStatus.value, conclusions: '', quotes: [] };
+    if (!savePapers([paper, ...papers])) { showHint(STORAGE_ERROR); return; }
+    list.prepend(renderPaper(paper));
+    savedId = paper.id;
   }
-
-  const paper = {
-    ...result.values, id: newId(), addedAt: Date.now(), status: DEFAULT_STATUS, conclusions: '', quotes: [],
-  };
-  if (!savePapers([paper, ...papers])) {
-    showHint(STORAGE_ERROR);
-    return;
-  }
-  list.prepend(renderPaper(paper));
-  renderCounter();
-  updateRecordsView();
-  form.reset();
-  titleInput.focus();
+  renderCounter(); updateRecordsView();
+  finishPaperModal(false);
+  appMessage.dataset.error = 'false';
+  appMessage.textContent = paperCard(savedId).hidden
+    ? 'Статья сохранена, но скрыта текущими условиями поиска и фильтров.'
+    : id ? 'Изменения статьи сохранены.' : 'Статья добавлена.';
+  focusModalReturn(session, savedId);
 });
 
 // Смена статуса также пересчитывает выдачу при активном фильтре.
@@ -1245,7 +1228,7 @@ function deletePaper(event) {
     // Скрытая CSS-проекция не получает фокус: действия доступны в общей панели.
     openPaperDetails(next.dataset.id);
     next.querySelector('.btn-delete[data-id]').focus();
-  } else (next ? next.querySelector('.btn-delete[data-id]') : searchActive ? librarySearch : titleInput).focus();
+  } else (next ? next.querySelector('.btn-delete[data-id]') : searchActive ? librarySearch : addPaperShortcut).focus();
 }
 list.addEventListener('click', deletePaper);
 detailContent.addEventListener('click', deletePaper);
@@ -1256,6 +1239,7 @@ Object.values(addFields).forEach((input) => {
     if (input.hasAttribute('aria-invalid')) clearHint();
   });
 });
+formStatus.addEventListener('change', () => { if (formStatus.hasAttribute('aria-invalid')) clearHint(); });
 
 [librarySearch, recordSearch].forEach((input) => {
   input.addEventListener('input', () => changeCondition(input, input.value));
@@ -1318,6 +1302,30 @@ cardsToggle.addEventListener('click', () => setLibraryMode('cards'));
 tableToggle.addEventListener('click', () => setLibraryMode('table'));
 dashboardNav.addEventListener('click', () => navigateToSection('dashboard'));
 addPaperShortcut.addEventListener('click', focusAddPaperForm);
+document.getElementById('paper-modal-close').addEventListener('click', requestModalClose);
+document.getElementById('paper-modal-cancel').addEventListener('click', requestModalClose);
+paperModal.addEventListener('cancel', event => { event.preventDefault(); requestModalClose(); });
+// Только жест, начавшийся и завершившийся на фоне: перетаскивание из поля не закрывает окно.
+let backdropPointer = false;
+function isModalBackdrop(event) {
+  const rect = paperModal.getBoundingClientRect();
+  return event.target === paperModal && (event.clientX < rect.left || event.clientX > rect.right
+    || event.clientY < rect.top || event.clientY > rect.bottom);
+}
+paperModal.addEventListener('pointerdown', event => { backdropPointer = isModalBackdrop(event); });
+paperModal.addEventListener('click', event => {
+  if (backdropPointer && isModalBackdrop(event)) requestModalClose();
+  backdropPointer = false;
+});
+window.addEventListener('beforeunload', event => {
+  const noteDraft = paperCards().some(item => {
+    const paper = papers.find(p => p.id === item.dataset.id);
+    const quote = item.querySelector('.quote-form');
+    return item.querySelector('.notes-form').querySelector('textarea').value !== paper.conclusions
+      || Boolean(quote.querySelector('textarea').value || quote.querySelector('input').value);
+  });
+  if (modalIsDirty() || noteDraft) { event.preventDefault(); event.returnValue = ''; }
+});
 
 render();
 if (storageReadFailed) showHint(STORAGE_READ_ERROR);

@@ -112,7 +112,7 @@ function run() {
     assert.match(css, /\.library-mobile-row\s*\{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
     assert.match(css, /\.library-mobile-row \.cell-title[^}]*grid-column: 1 \/ -1/);
     assert.match(css, /#library-view \.paper\s*\{ padding: 14px 16px/);
-    assert.doesNotMatch(html, /<dialog\b|id="theme-toggle"/); assert.doesNotMatch(css, /overflow-x:\s*hidden/);
+    assert.doesNotMatch(html, /id="theme-toggle"/); assert.equal((html.match(/<dialog\b/g) || []).length, 1); assert.doesNotMatch(css, /overflow-x:\s*hidden/);
   });
   return { passed: results.filter(r => r.passed).length, total: results.length, results };
 }

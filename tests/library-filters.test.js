@@ -29,7 +29,7 @@ function visible(app) { return app.elements.list.children.filter((item) => !item
 function options(app, type) { return app.elements['filter-' + type].children.map((item) => [item.value, item.textContent]); }
 function card(app, id = 'paper-A') { return app.elements.list.children.find((item) => item.dataset.id === id); }
 function editButton(item) { return item.querySelector('.paper-actions').children.find((child) => child.textContent === 'Редактировать'); }
-function edit(app, id = 'paper-A') { editButton(card(app, id)).fire('click'); return app.eval('editor'); }
+function edit(app, id = 'paper-A') { app.elements['nav-library'].fire('click'); editButton(card(app, id)).fire('click'); return app.eval('editor'); }
 function submit(ed) { ed.host.querySelector('form').fire('submit'); }
 function reset(app) { app.elements['reset-library-filters'].fire('click'); }
 function add(app, values) {

@@ -25,6 +25,7 @@ function findText(element, text) {
   return null;
 }
 function edit(app, id = 'paper-A') {
+  app.elements['nav-library'].fire('click');
   const item = card(app, id);
   findText(item, 'Редактировать').fire('click');
   return app.eval('editor');
@@ -46,7 +47,7 @@ function run() {
     assert.equal(p.authors, full.authors.trim()); assert.equal(p.year, 2015); assert.equal(p.journal, 'Nature');
     assert.deepEqual(p.keywords, ['нейросети', 'обучение']); assert.equal(p.category, 'ИИ');
     for (const name of names) assert.equal(app.elements[name].value, '');
-    assert.ok(app.elements.title.focused);
+    assert.equal(app.elements['paper-modal'].open || false, false);
     const item = card(app, p.id);
     assert.ok(findText(item, 'Авторы: ' + full.authors.trim()));
     assert.ok(findText(item, 'Год публикации: 2015')); assert.ok(findText(item, 'Журнал: Nature'));
@@ -75,7 +76,7 @@ function run() {
     assert.equal(ed.fields.authors.value, extended().authors); assert.equal(ed.fields.journal.value, 'Nature');
     assert.equal(ed.fields.category.value, 'ИИ'); assert.ok(ed.fields.title.focused);
     const again = edit(app); assert.equal(again, ed); assert.equal(ed.host.children.length, 1);
-    const next = edit(app, 'paper-B'); assert.equal(next.id, 'paper-B'); assert.equal(ed.host.hidden, true);
+    const next = edit(app, 'paper-B'); assert.equal(next.id, 'paper-B'); assert.equal(next.host, ed.host); assert.equal(next.fields.title.value, pair()[1].title);
   });
   test('legacy metadata prefills empty fields and can be saved without changing records', () => {
     const p = legacy(); const app = open(JSON.stringify([p])); const ed = edit(app);
@@ -100,7 +101,7 @@ function run() {
     const raw = JSON.stringify([extended()]); const app = open(raw); const ed = edit(app);
     change(ed, 'title', 'Не сохранять'); cancel(ed);
     assert.equal(app.raw(), raw); assert.equal(app.writes.length, 0); assert.equal(app.eval('editor'), null);
-    assert.ok(ed.button.focused); assert.equal(ed.host.hidden, true); assert.equal(ed.host.children.length, 0);
+    assert.ok(ed.button.focused); assert.equal(ed.host.hidden, true); assert.equal(ed.host.children.length, 1); assert.equal(app.confirmations.at(-1), 'Отменить несохранённые изменения?');
     assert.equal(edit(app).fields.title.value, 'Deep learning');
   });
   for (const doi of ['10.1038/nature14539', 'doi:10.1038/NATURE14539', 'https://doi.org/10.1038/nature14539']) {
@@ -182,11 +183,11 @@ function run() {
     assert.equal(app.state().find((p) => p.id === 'paper-A').conclusions, extended().conclusions);
     assert.equal(app.state().find((p) => p.id === 'paper-B').conclusions, pair()[1].conclusions);
   });
-  test('dirty editor switch: refuse keeps form; confirm closes only old form', () => {
+  test('dirty editor switch: refusal retains input; agreement loads other paper into shared form', () => {
     const app = open(JSON.stringify(pair())); const ed = edit(app); change(ed, 'title', 'Черновик');
     app.faults.cancel = true; edit(app, 'paper-B'); assert.equal(app.eval('editor'), ed); assert.equal(ed.fields.title.value, 'Черновик');
     app.faults.cancel = false; const next = edit(app, 'paper-B'); assert.equal(next.id, 'paper-B');
-    assert.equal(ed.host.hidden, true); assert.equal(app.writes.length, 0);
+    assert.equal(next.host, ed.host); assert.equal(next.fields.title.value, pair()[1].title); assert.equal(app.writes.length, 0);
   });
   test('dirty editor search: refuse restores previous query and visibility; confirm discards', () => {
     const app = open(JSON.stringify(pair())); const ed = edit(app); change(ed, 'journal', 'Черновик');

@@ -29,9 +29,10 @@
     <div class="app-main">
       <header class="app-topbar">
         <div><p class="app-name">Research Paper Tracker</p><p class="topbar-caption">Публикации, чтение и научные записи</p></div>
-        <button id="add-paper-shortcut" class="btn add-paper-shortcut" type="button" aria-controls="paper-form"><span aria-hidden="true">＋</span> Добавить статью</button>
+        <button id="add-paper-shortcut" class="btn add-paper-shortcut" type="button" aria-controls="paper-modal" aria-haspopup="dialog"><span aria-hidden="true">＋</span> Добавить статью</button>
       </header>
       <main id="main-content" class="page" tabindex="-1" aria-labelledby="dashboard-heading">
+        <p id="app-message" class="app-message" role="status"></p>
         <section id="dashboard-view" class="app-view" aria-labelledby="dashboard-heading">
           <header class="header">
             <p class="eyebrow">Исследовательская работа</p>
@@ -67,45 +68,7 @@
             <p id="library-navigation-message" class="record-help" role="status"></p>
           </header>
           <div class="library-workspace">
-            <section class="card add-paper-panel" aria-labelledby="add-paper-heading">
-              <div class="panel-heading"><h2 id="add-paper-heading">Добавить статью</h2><p>Сохраните источник и заполните известные сведения.</p></div>
 
-    <form id="paper-form" class="form" novalidate>
-      <label class="field field-title">
-        <span class="label">Название статьи</span>
-        <input id="title" type="text" autocomplete="off" placeholder="Deep learning" required aria-describedby="hint">
-      </label>
-      <label class="field">
-        <span class="label">DOI <span class="label-note">— можно вставить ссылку</span></span>
-        <input id="doi" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="10.1038/nature14539" aria-describedby="hint">
-      </label>
-      <label class="field">
-        <span class="label">Авторы</span>
-        <input id="authors" type="text" placeholder="Yann LeCun; Yoshua Bengio; Geoffrey Hinton">
-      </label>
-      <label class="field">
-        <span class="label">Год публикации</span>
-        <input id="year" type="text" inputmode="numeric" placeholder="2015" aria-describedby="hint">
-      </label>
-      <label class="field">
-        <span class="label">Журнал</span>
-        <input id="journal" type="text" placeholder="Nature">
-      </label>
-      <label class="field field-keywords">
-        <span class="label">Ключевые слова <span class="label-note">— через запятую</span></span>
-        <input id="keywords" type="text" placeholder="нейросети, обучение">
-      </label>
-      <label class="field">
-        <span class="label">Категория исследования</span>
-        <input id="category" type="text" placeholder="Искусственный интеллект">
-      </label>
-      <div class="form-footer">
-        <p class="record-help">Обязательно только название статьи.</p>
-        <p id="hint" class="hint" role="alert"></p>
-        <button type="submit" class="btn">Добавить</button>
-      </div>
-    </form>
-            </section>
 
     <section class="papers" aria-labelledby="publications-heading">
       <div class="library-summary">
@@ -204,6 +167,61 @@
     </div>
   </div>
 
+  <dialog id="paper-modal" class="paper-modal" aria-labelledby="paper-modal-heading" aria-describedby="paper-modal-description">
+    <div class="paper-modal-surface">
+      <header class="paper-modal-header">
+        <div><h2 id="paper-modal-heading">Добавить статью</h2><p id="paper-modal-description">Сохраните источник и заполните известные сведения.</p></div>
+        <button id="paper-modal-close" class="modal-close btn btn-secondary" type="button" aria-label="Закрыть окно" title="Закрыть окно">×</button>
+      </header>
+      <div id="paper-modal-body" hidden>
+<form id="paper-form" class="form paper-modal-form" novalidate>
+      <div id="paper-modal-fields" class="paper-modal-fields">
+      <label class="field field-title">
+        <span class="label">Название статьи</span>
+        <input id="title" type="text" autocomplete="off" placeholder="Deep learning" required aria-describedby="hint">
+      </label>
+      <label class="field">
+        <span class="label">DOI <span class="label-note">— можно вставить ссылку</span></span>
+        <input id="doi" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="10.1038/nature14539" aria-describedby="hint">
+      </label>
+      <label class="field">
+        <span class="label">Авторы</span>
+        <input id="authors" type="text" placeholder="Yann LeCun; Yoshua Bengio; Geoffrey Hinton">
+      </label>
+      <label class="field">
+        <span class="label">Год публикации</span>
+        <input id="year" type="text" inputmode="numeric" placeholder="2015" aria-describedby="hint">
+      </label>
+      <label class="field">
+        <span class="label">Журнал</span>
+        <input id="journal" type="text" placeholder="Nature">
+      </label>
+      <label class="field field-keywords">
+        <span class="label">Ключевые слова <span class="label-note">— через запятую</span></span>
+        <input id="keywords" type="text" placeholder="нейросети, обучение">
+      </label>
+      <label class="field">
+        <span class="label">Категория исследования</span>
+        <input id="category" type="text" placeholder="Искусственный интеллект">
+      </label>
+      <label class="field">
+        <span class="label">Статус чтения</span>
+        <select id="paper-status" aria-describedby="hint">
+          <option value="toread">Прочитать</option>
+          <option value="reading">Читаю</option>
+          <option value="done">Прочитано</option>
+        </select>
+      </label>
+      </div>
+      <div class="form-footer">
+        <p class="record-help">Обязательно только название статьи.</p>
+        <p id="hint" class="hint" role="alert"></p>
+        <div class="edit-actions"><button id="paper-modal-save" type="submit" class="btn">Сохранить</button><button id="paper-modal-cancel" type="button" class="btn btn-secondary">Отмена</button></div>
+      </div>
+    </form>
+      </div>
+    </div>
+  </dialog>
   <script src="script.js"></script>
 </body>
 </html>

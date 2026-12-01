@@ -37,6 +37,7 @@ function buttonWithText(element, text) {
   return null;
 }
 function edit(app, id = 'paper-A') {
+  app.elements['nav-library'].fire('click');
   buttonWithText(card(app, id), 'Редактировать').fire('click'); return app.eval('editor');
 }
 function submit(ed) { ed.host.querySelector('form').fire('submit'); }

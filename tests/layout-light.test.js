@@ -92,6 +92,7 @@ function run() {
   });
   test('new grouping keeps drafts and saved records unchanged through shell navigation', () => {
     const raw = JSON.stringify([extended()]); const app = open(raw);
+    app.elements['add-paper-shortcut'].fire('click');
     app.elements.title.value = 'Новая статья — черновик'; app.elements.year.value = '2020';
     const card = app.elements.list.children[0]; const note = card.querySelector('.notes-form').querySelector('textarea');
     note.value = 'Несохранённый вывод'; card.querySelector('.paper-notes').open = true;

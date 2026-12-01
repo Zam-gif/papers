@@ -106,7 +106,7 @@ function run() {
   test('dirty editor guard on condition change and opening another editor preserves refusal', () => {
     const a = app({ cancel: true }); mode(a, 'table'); action(a, 'edit'); const ed = a.eval('editor'); ed.fields.title.value = 'Черновик';
     condition(a, 'library-sort', 'year-asc'); assert.equal(a.elements['library-sort'].value, 'added-desc');
-    action(a, 'edit', 'B'); assert.equal(a.eval('editor'), ed); assert.equal(a.eval('detailPaperId'), 'paper-A'); assert.equal(ed.fields.title.value, 'Черновик'); assert.equal(a.writes.length, 0);
+    action(a, 'edit', 'B'); assert.equal(a.eval('editor'), ed); assert.equal(a.eval('detailPaperId'), null); assert.equal(ed.fields.title.value, 'Черновик'); assert.equal(a.writes.length, 0);
   });
   test('save changing filtered category hides detail panel and focuses search', () => {
     const a = app(); mode(a, 'table'); condition(a, 'filter-category', 'category:ии'); action(a, 'edit'); const ed = a.eval('editor');
@@ -179,7 +179,7 @@ function run() {
   test('last deletion clears both projections and panel, with safe focus', () => {
     const a = app({}, [data()[0]]); mode(a, 'table'); action(a, 'details'); action(a, 'delete');
     assert.deepEqual(ids(a), []); assert.deepEqual(ids(a, true), []); assert.equal(a.elements['library-detail-panel'].hidden, true);
-    assert.equal(a.elements.empty.hidden, false); assert.equal(a.eval('document.activeElement'), a.elements.title);
+    assert.equal(a.elements.empty.hidden, false); assert.equal(a.eval('document.activeElement'), a.elements['add-paper-shortcut']);
   });
   test('table strings are rendered as text and never interpreted as markup', () => {
     const a = app({}, [{ ...data()[0], title: '<img src=x>', category: '<script>oops</script>' }]); mode(a, 'table');

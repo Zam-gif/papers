@@ -45,13 +45,23 @@ class Element {
   }
   add(option) { this.append(option); if (option.selected) this.value = option.value; }
   addEventListener(type, listener) { (this.listeners[type] ||= []).push(listener); }
-  fire(type, target = this) {
-    for (const listener of this.listeners[type] || []) listener({ target, preventDefault() {} });
+  fire(type, target = this, extra = {}) {
+    const event = { target, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...extra };
+    for (const listener of this.listeners[type] || []) listener(event);
+    return event;
   }
   setAttribute(key, value) { this.attributes[key] = String(value); }
   removeAttribute(key) { delete this.attributes[key]; }
   hasAttribute(key) { return Object.hasOwn(this.attributes, key); }
   focus() { this.focused = true; if (this.ownerDocument) this.ownerDocument.activeElement = this; }
+  get isConnected() { return this.tagName === 'body' || Boolean(this.parentElement?.isConnected); }
+  getClientRects() {
+    for (let node = this; node; node = node.parentElement) if (node.hidden || (node.tagName === 'dialog' && !node.open)) return [];
+    return this.isConnected ? [{ width: 100, height: 44 }] : [];
+  }
+  getBoundingClientRect() { return { left: 0, top: 0, right: 820, bottom: 600, width: 820, height: 600 }; }
+  showModal() { assert.equal(this.tagName, 'dialog'); assert.notEqual(this.open, true); this.open = true; }
+  close() { assert.equal(this.tagName, 'dialog'); this.open = false; this.fire('close'); }
   scrollIntoView(options) { (this.scrollCalls ||= []).push(options); }
   setSelectionRange(start, end, direction = 'none') { this.selectionStart = start; this.selectionEnd = end; this.selectionDirection = direction; }
   click() { this.fire('click'); }
@@ -140,6 +150,7 @@ function open(raw = null, faults = {}) {
   assert.equal(stack.length, 1, 'Unclosed HTML elements');
   const context = vm.createContext({
     document,
+    window: { listeners: {}, addEventListener(type, listener) { (this.listeners[type] ||= []).push(listener); } },
     localStorage: {
       getItem(key) { assert.equal(key, 'papers'); if (faults.read) throw Error('read denied'); return stored; },
       setItem(key, value) {

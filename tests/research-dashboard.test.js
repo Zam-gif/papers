@@ -75,10 +75,10 @@ function run() {
     }
     assert.equal(app.writes.length, 0);
   });
-  test('Add Paper from Dashboard focuses existing form and preserves its input', () => {
-    const app = library(); app.elements.title.value = 'Ввод';
+  test('Add Paper from Dashboard opens shared modal in same section and preserves reopening input', () => {
+    const app = library(); app.elements['add-paper-shortcut'].fire('click'); app.elements.title.value = 'Ввод';
     app.elements['add-paper-shortcut'].fire('click');
-    assert.equal(app.eval('activeSection'), 'library'); assert.equal(app.eval('document.activeElement'), app.elements.title);
+    assert.equal(app.eval('activeSection'), 'dashboard'); assert.equal(app.eval('document.activeElement'), app.elements.title);
     assert.equal(app.elements.title.value, 'Ввод'); assert.equal(app.writes.length, 0);
   });
   for (const [key, expected] of [['total', '5'], ['toread', '2'], ['reading', '1'], ['done', '2'],
@@ -389,8 +389,9 @@ function run() {
     assert.match(css, /\.chart-data summary\s*\{[^}]*min-height: 44px/);
     assert.match(css, /\.chart-table\s*\{[^}]*table-layout: fixed/); assert.doesNotMatch(css, /overflow-x:\s*hidden/);
   });
-  test('implemented library table is allowed, no premature modal, theme or external dependency', () => {
-    assert.doesNotMatch(html, /<dialog\b|<canvas\b|id="theme-toggle"|https?:\/\//);
+  test('implemented library table and single modal allowed without theme or external dependency', () => {
+    assert.doesNotMatch(html, /<canvas\b|id="theme-toggle"|https?:\/\//);
+    assert.equal((html.match(/<dialog\b/g) || []).length, 1);
     assert.match(html, /id="library-table"/);
     assert.equal((html.match(/<script\b/g) || []).length, 1);
   });
@@ -435,7 +436,7 @@ function run() {
     app.elements['nav-dashboard'].fire('click'); const before = app.raw();
     const values = app.eval('JSON.stringify([...acceptedConditions.values()])');
     assert.equal(app.eval("showPaperInLibrary('A')"), false);
-    assert.deepEqual(app.confirmations, ['Сбросить поиск, фильтры и сортировку, чтобы показать статью?', 'Сбросить несохранённые изменения статьи?']);
+    assert.deepEqual(app.confirmations, ['Сбросить поиск, фильтры и сортировку, чтобы показать статью?', 'Отменить несохранённые изменения?']);
     assert.equal(app.eval('activeSection'), 'dashboard'); assert.equal(app.eval('editor'), ed); assert.equal(ed.host.hidden, false);
     assert.equal(ed.fields.title.value, 'Нужно сохранить'); assert.equal(note.value, 'Черновик заметки');
     assert.equal(app.elements['library-search'].value, 'Бета'); assert.equal(app.elements['library-sort'].value, 'added-asc');
@@ -445,7 +446,7 @@ function run() {
   test('separate agreement to discard closes only bibliography editor and retains other drafts', () => {
     const app = library(); condition(app, 'library-search', 'Бета');
     const ed = edit(app, 'B'); ed.fields.journal.value = 'Правка для сброса';
-    app.elements.title.value = 'Черновик новой статьи'; app.elements.authors.value = 'Автор';
+    app.elements.authors.value = 'Правка автора для сброса';
     const noteA = card(app).querySelector('.notes-form').querySelector('textarea'); noteA.value = 'Черновик A';
     const noteB = card(app, 'B').querySelector('.notes-form').querySelector('textarea'); noteB.value = 'Черновик B';
     const quote = card(app).querySelector('.quote-form'); quote.querySelector('textarea').value = 'Несохранённая цитата'; quote.querySelector('input').value = '99';
@@ -453,7 +454,7 @@ function run() {
     app.elements['nav-dashboard'].fire('click'); const before = app.raw();
     assert.equal(app.eval("showPaperInLibrary('A')"), true);
     assert.equal(app.confirmations.length, 2); assert.equal(app.eval('editor'), null); assert.equal(ed.host.hidden, true);
-    assert.equal(app.elements.title.value, 'Черновик новой статьи'); assert.equal(app.elements.authors.value, 'Автор');
+    assert.equal(app.elements.title.value, ''); assert.equal(app.elements.authors.value, ''); assert.equal(app.elements['paper-modal'].open, false);
     assert.equal(noteA.value, 'Черновик A'); assert.equal(noteB.value, 'Черновик B');
     assert.equal(quote.querySelector('textarea').value, 'Несохранённая цитата'); assert.equal(quote.querySelector('input').value, '99');
     assert.equal(card(app).querySelector('.paper-notes').open, true); assert.equal(app.raw(), before); assert.equal(app.writes.length, 0);
