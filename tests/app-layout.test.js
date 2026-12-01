@@ -62,20 +62,21 @@ function run() {
     assert.equal(app.elements['paper-form'].closest('dialog'), app.elements['paper-modal']);
     assert.equal(app.elements['paper-form'].closest('main'), undefined);
   });
-  test('only implemented Dashboard and Library navigation is present, without decorative future buttons', () => {
+  test('only implemented Dashboard, Library and Reading List navigation is present', () => {
     const app = library(); const nav = app.elements['nav-library'].parentElement;
-    assert.equal(nav.tagName, 'nav'); assert.equal(nav.children.length, 2);
+    assert.equal(nav.tagName, 'nav'); assert.equal(nav.children.length, 3);
     assert.equal(nav.children[0], app.elements['nav-dashboard']);
     assert.equal(nav.children[1], app.elements['nav-library']);
+    assert.equal(nav.children[2], app.elements['nav-reading']);
     assert.equal(app.elements['nav-library'].attributes.type, 'button');
     assert.equal(app.elements['nav-library'].attributes['aria-current'], 'page');
     assert.equal(app.elements['nav-library'].attributes['aria-controls'], 'library-view');
-    assert.doesNotMatch(html, /id="(?:nav-reading|nav-notes|nav-categories|nav-export|nav-settings|theme-toggle)"/);
+    assert.doesNotMatch(html, /id="(?:nav-notes|nav-categories|nav-export|nav-settings|theme-toggle)"/);
   });
-  test('registry anticipates seven sections, enables Dashboard and Library and starts in Dashboard', () => {
+  test('registry anticipates seven sections, enables three real sections and starts in Dashboard', () => {
     const app = open(); const sections = JSON.parse(app.eval('JSON.stringify(APP_SECTIONS)'));
     assert.deepEqual(Object.keys(sections), ['dashboard', 'library', 'reading', 'notes', 'categories', 'export', 'settings']);
-    assert.deepEqual(Object.keys(sections).filter((id) => sections[id].available), ['dashboard', 'library']);
+    assert.deepEqual(Object.keys(sections).filter((id) => sections[id].available), ['dashboard', 'library', 'reading']);
     assert.equal(app.eval('activeSection'), 'dashboard'); assert.equal(sections.library.navId, 'nav-library');
   });
   test('startup reads old/extended records without writing, mutating IDs, notes or unknown fields', () => {
@@ -126,11 +127,11 @@ function run() {
     assert.equal(app.confirmations.length, 0); assert.equal(app.writes.length, 0);
   });
   for (const section of ['reading', 'notes', 'categories', 'export', 'settings', 'missing', '__proto__', 'toString']) {
-    test(`unimplemented/unknown section ${section} cannot replace the view or discard drafts`, () => {
+    test(`${section === 'reading' ? 'implemented' : 'unimplemented/unknown'} section ${section} preserves drafts`, () => {
       const app = library(); const ed = edit(app); ed.fields.title.value = 'Черновик'; const before = app.raw();
-      assert.equal(app.eval(`navigateToSection(${JSON.stringify(section)})`), false);
-      assert.equal(app.eval('activeSection'), 'library'); assert.equal(app.eval('editor'), ed);
-      assert.equal(ed.fields.title.value, 'Черновик'); assert.equal(app.elements['library-view'].hidden, false);
+      assert.equal(app.eval(`navigateToSection(${JSON.stringify(section)})`), section === 'reading');
+      assert.equal(app.eval('activeSection'), section === 'reading' ? 'reading' : 'library'); assert.equal(app.eval('editor'), ed);
+      assert.equal(ed.fields.title.value, 'Черновик'); assert.equal(app.elements['library-view'].hidden, section === 'reading');
       assert.equal(app.confirmations.length, 0); assert.equal(app.raw(), before); assert.equal(app.writes.length, 0);
     });
   }

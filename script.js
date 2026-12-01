@@ -16,7 +16,7 @@ const DEFAULT_STATUS = 'toread';
 const APP_SECTIONS = Object.freeze({
   dashboard: Object.freeze({ label: 'Обзор', available: true, viewId: 'dashboard-view', headingId: 'dashboard-heading', navId: 'nav-dashboard' }),
   library: Object.freeze({ label: 'Библиотека', available: true, viewId: 'library-view', headingId: 'library-heading', navId: 'nav-library' }),
-  reading: Object.freeze({ label: 'Список чтения', available: false }),
+  reading: Object.freeze({ label: 'Список чтения', available: true, viewId: 'reading-view', headingId: 'reading-heading', navId: 'nav-reading' }),
   notes: Object.freeze({ label: 'Заметки и цитаты', available: false }),
   categories: Object.freeze({ label: 'Категории', available: false }),
   export: Object.freeze({ label: 'Экспорт', available: false }),
@@ -31,6 +31,7 @@ function navigateToSection(sectionId, focusHeading = true) {
   if (!Object.prototype.hasOwnProperty.call(APP_SECTIONS, sectionId)) return false;
   const section = APP_SECTIONS[sectionId];
   if (!section.available) return false;
+  if (workspaceOpen) closePaperWorkspace(false);
   // Разделы лишь скрываются: редактор, формы и черновики остаются в тех же узлах.
   if (sectionId !== activeSection) {
     document.getElementById(APP_SECTIONS[activeSection].viewId).hidden = true;
@@ -40,6 +41,7 @@ function navigateToSection(sectionId, focusHeading = true) {
   document.getElementById('main-content').setAttribute('aria-labelledby', section.headingId);
   document.title = `${section.label} — Research Paper Tracker`;
   if (sectionId === 'dashboard') renderDashboard();
+  if (sectionId === 'reading') renderReadingList();
   for (const [id, entry] of Object.entries(APP_SECTIONS)) {
     if (!entry.available) continue;
     const navigationItem = document.getElementById(entry.navId);
@@ -99,8 +101,12 @@ let editor = null;
 let libraryMode = 'cards';
 let detailPaperId = null;
 let libraryOrder = [];
+let libraryMatches = new Set();
+let workspaceOpen = false;
+let workspaceReturn = null;
 const tableRows = new Map();
 const mobileRows = new Map();
+const readingEntries = new Map();
 // Один компонент и один черновик на статью. Контейнер не определяет их срок жизни.
 const notesComponents = new Map();
 const recordDrafts = new Map();
@@ -144,6 +150,8 @@ const tableBody = document.getElementById('library-table-body');
 const mobileList = document.getElementById('library-mobile-rows');
 const detailPanel = document.getElementById('library-detail-panel');
 const detailContent = document.getElementById('library-detail-content');
+const libraryBrowser = document.getElementById('library-browser');
+const workspaceBack = document.getElementById('workspace-back');
 const cardsToggle = document.getElementById('view-cards');
 const tableToggle = document.getElementById('view-table');
 
@@ -153,27 +161,172 @@ function paperCard(id) { return paperCards().find((item) => item.dataset.id === 
 function setLibraryMode(mode) {
   if (!['cards', 'table'].includes(mode)) return false;
   libraryMode = mode;
-  if (editor) detailPaperId = editor.id;
   updateRecordsView();
   return true;
 }
 
 function openPaperDetails(id, action = 'details', button = null) {
   const item = paperCard(id);
-  if (!item || item.hidden) return false;
+  if (!item) return false;
   if (action === 'edit') return openEditor(id, item, button);
+  return openPaperWorkspace(id, action, button);
+}
+
+function setWorkspaceBibliography(item, paper, opened) {
+  item.querySelector('.paper-bibliography').replaceChildren(...renderBibliography(paper, opened).children);
+}
+
+function openPaperWorkspace(id, action = 'details', button = null) {
+  const paper = papers.find(p => p.id === id);
+  const item = paperCard(id);
+  if (!paper || !item) return false;
+  const previousReturn = workspaceOpen ? workspaceReturn : null;
+  const returnContext = previousReturn || { section: activeSection, status: paper.status, target: button, id, x: window.scrollX || 0, y: window.scrollY || 0 };
+  if (workspaceOpen && detailPaperId === id && activeSection === 'library') {
+    getNotesComponent(id).root.open = true;
+    if (action === 'notes') getNotesComponent(id).note.focus();
+    else item.querySelector('.paper-title').focus({ preventScroll: true });
+    return true;
+  }
+  navigateToSection('library', false);
+  document.getElementById('workspace-navigation-message').textContent = '';
+  workspaceReturn = returnContext;
+  workspaceBack.textContent = returnContext.section === 'reading' ? '← Назад к списку чтения' : '← Назад в библиотеку';
+  workspaceBack.setAttribute('aria-controls', returnContext.section === 'reading' ? 'reading-view' : 'library-browser');
+  workspaceOpen = true;
   detailPaperId = id;
+  setWorkspaceBibliography(item, paper, true);
+  getNotesComponent(id).root.open = true;
   syncLibraryPresentation();
+  updateWorkspaceState();
+  document.getElementById('main-content').setAttribute('aria-labelledby', 'workspace-title');
+  document.title = `${paper.title} — Research Paper Tracker`;
   if (action === 'notes') {
-    const component = getNotesComponent(id);
-    component.root.open = true;
-    component.note.focus();
+    getNotesComponent(id).note.focus();
   } else {
-    const heading = item.querySelector('.paper-title');
-    heading.setAttribute('tabindex', '-1'); heading.focus({ preventScroll: true });
+    item.querySelector('.paper-title').focus({ preventScroll: true });
   }
   detailPanel.scrollIntoView({ block: 'start', behavior: 'auto' });
   return true;
+}
+
+function closePaperWorkspace(restorePosition = true) {
+  if (!workspaceOpen) return;
+  const context = workspaceReturn;
+  const item = paperCard(detailPaperId);
+  const paper = papers.find(p => p.id === detailPaperId);
+  if (item && paper) setWorkspaceBibliography(item, paper, false);
+  workspaceOpen = false; detailPaperId = null; workspaceReturn = null;
+  updateRecordsView();
+  document.getElementById('main-content').setAttribute('aria-labelledby', 'library-heading');
+  document.title = 'Библиотека — Research Paper Tracker';
+  if (!restorePosition) return;
+  const returnToReading = context?.section === 'reading';
+  if (returnToReading) navigateToSection('reading', false);
+  const candidates = [context?.target];
+  if (returnToReading) candidates.push(readingEntries.get(context.id)?.open);
+  else if (context && libraryMatches.has(context.id)) {
+    if (libraryMode === 'table') candidates.push(tableRows.get(context.id)?.actions.details, mobileRows.get(context.id)?.actions.details);
+    else candidates.push(paperCard(context.id)?.querySelector('.open-paper'));
+  }
+  const target = candidates.find(node => node?.isConnected && !node.disabled && node.getClientRects().length);
+  if (target) {
+    const movedColumn = returnToReading && papers.find(p => p.id === context.id)?.status !== context.status;
+    target.focus({ preventScroll: !movedColumn });
+    if (!movedColumn && window.scrollTo && context) window.scrollTo({ left: context.x, top: context.y, behavior: 'auto' });
+  } else (returnToReading ? document.getElementById('reading-heading') : librarySearch).focus();
+}
+
+function updateWorkspaceState() {
+  for (const paper of papers) {
+    const component = getNotesComponent(paper.id);
+    if (component) component.quoteEmpty.hidden = paper.quotes.length > 0;
+  }
+  if (!workspaceOpen) return;
+  const paper = papers.find(p => p.id === detailPaperId);
+  if (!paper) return;
+  const component = getNotesComponent(paper.id);
+  const draft = getRecordDraft(paper.id);
+  if (component.noteStatus.dataset.error !== 'true') {
+    recordMessage(component.noteStatus, draft.conclusions === paper.conclusions ? 'Все изменения выводов сохранены.' : 'Есть несохранённые изменения.');
+  }
+  if (component.quoteStatus.dataset.error !== 'true' && (draft.quoteText || draft.quotePage)) {
+    recordMessage(component.quoteStatus, 'Есть несохранённая цитата.');
+  }
+  document.title = `${paper.title} — Research Paper Tracker`;
+}
+
+workspaceBack.addEventListener('click', () => closePaperWorkspace());
+
+// Доска — проекция papers по ID, без редакторов записей и отдельного хранилища.
+function createReadingEntry(id) {
+  const root = dashboardElement('li', 'reading-item');
+  root.dataset.id = id;
+  const title = dashboardElement('h3', 'reading-item-title');
+  const metadata = dashboardElement('div', 'reading-item-metadata');
+  const actions = dashboardElement('div', 'reading-item-actions');
+  const paper = papers.find(p => p.id === id);
+  const status = renderStatusSelect(paper);
+  const select = status.querySelector('select');
+  select.addEventListener('change', () => changePaperStatus({ target: select }));
+  const open = dashboardElement('button', 'btn btn-secondary', 'Открыть статью');
+  open.type = 'button'; open.setAttribute('aria-controls', 'library-detail-panel');
+  open.addEventListener('click', () => openPaperWorkspace(id, 'details', open));
+  const message = dashboardElement('p', 'record-status');
+  message.id = `reading-message-${id}`;
+  message.setAttribute('role', 'status');
+  select.setAttribute('aria-describedby', message.id);
+  actions.append(status, open);
+  root.append(title, metadata, actions, message);
+  return { root, title, metadata, select, open, message };
+}
+
+function renderReadingList() {
+  const error = document.getElementById('reading-error');
+  error.hidden = !storageReadFailed;
+  error.textContent = storageReadFailed ? STORAGE_READ_ERROR : '';
+  document.getElementById('reading-content').hidden = storageReadFailed;
+  if (storageReadFailed) return;
+  const active = document.activeElement;
+  const restoreFocus = activeSection === 'reading' && active?.closest('.reading-item');
+  const summary = dashboardSummary(papers);
+  document.getElementById('reading-total').textContent = `Всего статей: ${summary.total}`;
+  document.getElementById('reading-board-summary').textContent = `Прочитано ${summary.statuses.done} из ${summary.total} статей`;
+  document.getElementById('reading-board-percent').textContent = `${summary.progress}%`;
+  document.getElementById('reading-board-progress').value = summary.progress;
+  document.getElementById('reading-empty').hidden = papers.length > 0;
+  document.getElementById('reading-board').hidden = papers.length === 0;
+  const existing = new Set(papers.map(p => p.id));
+  for (const [id, entry] of readingEntries) {
+    if (!existing.has(id)) { entry.root.remove(); readingEntries.delete(id); }
+  }
+  for (const status of Object.keys(STATUSES)) {
+    const count = document.getElementById(`reading-count-${status}`);
+    count.textContent = String(summary.statuses[status]);
+    count.setAttribute('aria-label', `Статей: ${summary.statuses[status]}`);
+    document.getElementById(`reading-empty-${status}`).hidden = summary.statuses[status] > 0;
+    const host = document.getElementById(`reading-list-${status}`);
+    papers.filter(p => p.status === status).forEach((paper, index) => {
+      if (!readingEntries.has(paper.id)) readingEntries.set(paper.id, createReadingEntry(paper.id));
+      const entry = readingEntries.get(paper.id);
+      if (entry.root.dataset.status !== status && entry.message.dataset.error === 'true') recordMessage(entry.message, '');
+      entry.root.dataset.status = status;
+      entry.title.textContent = paper.title;
+      entry.title.setAttribute('title', paper.title);
+      entry.metadata.replaceChildren();
+      for (const [key, name] of [['authors', 'Авторы'], ['year', 'Год'], ['journal', 'Журнал'], ['category', 'Категория']]) {
+        if (paper[key] === '' || paper[key] === null) continue;
+        const line = dashboardElement('p', `reading-meta reading-meta-${key}`, `${name}: ${paper[key]}`);
+        line.setAttribute('title', String(paper[key]));
+        entry.metadata.append(line);
+      }
+      entry.select.value = status;
+      entry.select.setAttribute('aria-label', `Статус чтения: ${paper.title}`);
+      entry.open.setAttribute('aria-label', `Открыть статью: ${paper.title}`);
+      if (host.children[index] !== entry.root) host.insertBefore(entry.root, host.children[index] || null);
+    });
+  }
+  if (restoreFocus && active.isConnected) active.focus();
 }
 
 const LIBRARY_ACTION_LABELS = Object.freeze({ details: 'Подробности', edit: 'Редактировать', notes: 'Заметки и цитаты', delete: 'Удалить' });
@@ -242,7 +395,7 @@ function syncLibraryPresentation() {
     cards.forEach((item, index) => {
       const paper = papers.find(p => p.id === item.dataset.id);
       if (!map.has(paper.id)) map.set(paper.id, createLibraryRow(paper.id, mobile));
-      const entry = map.get(paper.id); entry.row.hidden = item.hidden;
+      const entry = map.get(paper.id); entry.row.hidden = !libraryMatches.has(paper.id);
       for (const key of ['title', 'authors', 'year', 'journal', 'category']) {
         const full = String(paper[key] ?? '').trim();
         entry.cells[key].textContent = (key === 'authors' ? compactAuthors(full) : full) || '—';
@@ -256,11 +409,22 @@ function syncLibraryPresentation() {
       if (host.children[index] !== entry.row) host.insertBefore(entry.row, host.children[index] || null);
     });
   }
-  // Возвращаем прежнюю цель в канонический список перед выбором другой, не создавая новых форм.
-  for (const item of [...detailContent.children]) list.append(item);
-  const selected = [...list.children].find(item => item.dataset.id === detailPaperId && !item.hidden);
-  detailPanel.hidden = libraryMode !== 'table' || !selected;
-  if (!detailPanel.hidden) detailContent.append(selected);
+  if (workspaceOpen && !existing.has(detailPaperId)) {
+    workspaceOpen = false; detailPaperId = null; workspaceReturn = null;
+    document.getElementById('main-content').setAttribute('aria-labelledby', 'library-heading');
+    document.title = 'Библиотека — Research Paper Tracker';
+  }
+  for (const item of [...detailContent.children]) {
+    if (!workspaceOpen || item.dataset.id !== detailPaperId) list.append(item);
+  }
+  const selected = workspaceOpen && paperCard(detailPaperId);
+  libraryBrowser.hidden = Boolean(selected);
+  detailPanel.hidden = !selected;
+  if (selected) {
+    selected.hidden = false;
+    if (selected.parentElement !== detailContent) detailContent.append(selected);
+    document.getElementById('main-content').setAttribute('aria-labelledby', 'workspace-title');
+  }
 }
 const conditionInputs = [librarySearch, recordSearch, statusFilter, yearFilter, categoryFilter, sortSelect];
 const defaultConditionValue = (input) => input === sortSelect ? DEFAULT_SORT : '';
@@ -494,6 +658,7 @@ function showPaperInLibrary(id) {
   navigateToSection('library', false);
   document.getElementById('library-navigation-message').textContent = reset ? 'Отбор сброшен, чтобы показать статью.' : '';
   if (libraryMode === 'table') openPaperDetails(id);
+  document.getElementById('workspace-navigation-message').textContent = reset ? 'Отбор сброшен, чтобы показать статью.' : '';
   const item = paperCard(id);
   for (const entry of paperCards()) delete entry.dataset.navigationTarget;
   item.dataset.navigationTarget = 'true';
@@ -596,7 +761,8 @@ function arrangeCards(orderedCards) {
   const selection = keepFocus && typeof active.selectionStart === 'number'
     ? [active.selectionStart, active.selectionEnd, active.selectionDirection] : null;
   // Перемещаем только те карточки, чья позиция изменилась; поля не создаём заново.
-  orderedCards.forEach((item, index) => {
+  // Открытая статья остаётся на месте: не сбрасываем фокус/прокрутку её редакторов.
+  orderedCards.filter(item => !workspaceOpen || item.dataset.id !== detailPaperId).forEach((item, index) => {
     if (list.children[index] !== item) list.insertBefore(item, list.children[index] || null);
   });
   if (keepFocus && document.activeElement !== active) {
@@ -659,7 +825,7 @@ function mayDiscardEditor() { return !editorIsDirty() || confirm(MODAL_DISCARD_Q
 function focusModalReturn(session, savedId = null) {
   if (!session) return;
   const saved = savedId && paperCard(savedId);
-  if (activeSection === 'library' && saved?.hidden) { librarySearch.focus(); return; }
+  if (activeSection === 'library' && !workspaceOpen && saved?.hidden) { librarySearch.focus(); return; }
   const target = session.returnTarget;
   if (target?.isConnected && !target.disabled && target.getClientRects().length) {
     target.focus({ preventScroll: true }); return;
@@ -839,11 +1005,12 @@ function updateRecordsView() {
   const cards = new Map(paperCards().map((item) => [item.dataset.id, item]));
   const matching = [];
   const hidden = [];
+  libraryMatches = new Set();
   papers.forEach((paper, index) => {
     const item = cards.get(paper.id);
     const matches = matchesSearch(paper, criteria) && matchesFilters(paper);
     item.hidden = !matches;
-    if (matches) matching.push({ paper, index, item });
+    if (matches) { matching.push({ paper, index, item }); libraryMatches.add(paper.id); }
     else hidden.push(item);
     // Совпавшие записи сразу доступны для чтения.
     if (criteria.records && matches) getNotesComponent(paper.id).root.open = true;
@@ -852,6 +1019,7 @@ function updateRecordsView() {
   libraryOrder = [...matching.map(entry => entry.paper.id), ...hidden.map(item => item.dataset.id)];
   arrangeCards([...matching.map((entry) => entry.item), ...hidden]);
   syncLibraryPresentation();
+  updateWorkspaceState();
   if (activePaper && !activePaper.hidden && (libraryMode === 'cards' || activePaper.parentElement === detailContent)) {
     active.focus({ preventScroll: true });
     if (selection) active.setSelectionRange(...selection);
@@ -868,11 +1036,13 @@ function updateRecordsView() {
   downloadHelp.textContent = available ? 'Скачивание в формате TXT.' : 'Пока нет сохранённых записей.';
   downloadMessage.textContent = '';
   renderDashboard();
+  renderReadingList();
 }
 
 function renderQuote(quote, paper, quoteList, status) {
   const item = document.createElement('li');
   item.className = 'quote-item';
+  item.dataset.quoteId = quote.id;
   const text = document.createElement('blockquote');
   text.className = 'quote-text';
   text.textContent = quote.text;
@@ -916,6 +1086,7 @@ function renderNotes(paper) {
   content.className = 'notes-content';
   const noteForm = document.createElement('form');
   noteForm.className = 'notes-form';
+  const noteHeading = dashboardElement('h2', 'workspace-section-title', 'Научные выводы');
   const noteLabel = document.createElement('label');
   noteLabel.className = 'field';
   noteLabel.textContent = 'Выводы';
@@ -929,11 +1100,21 @@ function renderNotes(paper) {
   save.textContent = 'Сохранить выводы';
   const noteStatus = document.createElement('p');
   noteStatus.className = 'record-status';
+  noteStatus.id = `note-status-${paper.id}`;
   noteStatus.setAttribute('role', 'status');
-  note.addEventListener('input', () => {
+  note.setAttribute('aria-describedby', noteStatus.id);
+  function syncNoteDraft() {
     getRecordDraft(paper.id);
     const current = papers.find(p => p.id === paper.id);
-    recordMessage(noteStatus, current && note.value === current.conclusions ? '' : 'Есть несохранённые изменения.');
+    const clean = current && note.value === current.conclusions;
+    recordMessage(noteStatus, clean ? (workspaceOpen && detailPaperId === paper.id ? 'Все изменения выводов сохранены.' : '') : 'Есть несохранённые изменения.');
+  }
+  note.addEventListener('input', syncNoteDraft);
+  const clear = dashboardElement('button', 'btn btn-secondary note-clear', 'Очистить выводы');
+  clear.type = 'button';
+  clear.addEventListener('click', () => {
+    if (!note.value || !confirm('Очистить текст выводов? Изменение сохранится только после нажатия «Сохранить выводы».')) return;
+    note.value = ''; syncNoteDraft(); note.focus();
   });
   noteForm.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -948,13 +1129,15 @@ function renderNotes(paper) {
     recordMessage(noteStatus, 'Выводы сохранены.');
     updateRecordsView();
   });
-  noteForm.append(noteLabel, save, noteStatus);
+  const noteActions = dashboardElement('div', 'note-actions');
+  noteActions.append(save, clear);
+  noteForm.append(noteHeading, noteLabel, noteStatus, noteActions);
 
   const quoteForm = document.createElement('form');
   quoteForm.className = 'quote-form';
   quoteForm.noValidate = true;
   const heading = document.createElement('h4');
-  heading.textContent = 'Цитаты';
+  heading.textContent = 'Добавить цитату';
   const quoteLabel = document.createElement('label');
   quoteLabel.className = 'field';
   quoteLabel.textContent = 'Текст цитаты';
@@ -989,7 +1172,7 @@ function renderNotes(paper) {
     field.addEventListener('input', () => {
       getRecordDraft(paper.id);
       field.removeAttribute('aria-invalid');
-      recordMessage(quoteStatus, '');
+      recordMessage(quoteStatus, workspaceOpen && detailPaperId === paper.id && (quoteText.value || page.value) ? 'Есть несохранённая цитата.' : '');
     });
   }
   quoteForm.addEventListener('submit', (event) => {
@@ -1022,10 +1205,17 @@ function renderNotes(paper) {
     quoteText.focus();
   });
   quoteForm.append(heading, quoteLabel, pageLabel, add, quoteStatus);
-  content.append(noteForm, quoteForm, quotes);
+  const quotePanel = dashboardElement('section', 'quotes-panel');
+  const quoteHeading = dashboardElement('h2', 'workspace-section-title', 'Цитаты');
+  quoteHeading.id = `quotes-heading-${paper.id}`;
+  quotePanel.setAttribute('aria-labelledby', quoteHeading.id);
+  const quoteEmpty = dashboardElement('p', 'record-help quote-empty', 'Пока нет цитат. Добавьте первую цитату с номером страницы.');
+  quoteEmpty.hidden = paper.quotes.length > 0;
+  quotePanel.append(quoteHeading, quoteForm, quotes, quoteEmpty);
+  content.append(noteForm, quotePanel);
   details.append(summary, content);
   notesComponents.set(paper.id, {
-    root: details, content, noteForm, note, noteStatus, quoteForm, quoteText, page, quoteStatus, quotes,
+    root: details, content, noteForm, note, noteStatus, quoteForm, quoteText, page, quoteStatus, quotes, quoteEmpty,
   });
   return details;
 }
@@ -1099,12 +1289,13 @@ function renderDeleteButton(paper) {
   return button;
 }
 
-function renderBibliography(paper) {
+function renderBibliography(paper, workspace = false) {
   const bibliography = document.createElement('div');
   bibliography.className = 'paper-bibliography';
-  const title = document.createElement('h3');
+  const title = document.createElement(workspace ? 'h1' : 'h3');
   title.className = 'paper-title';
   title.textContent = paper.title;
+  if (workspace) { title.id = 'workspace-title'; title.setAttribute('tabindex', '-1'); }
 
   const doi = document.createElement('p');
   doi.className = 'paper-doi';
@@ -1124,7 +1315,7 @@ function renderBibliography(paper) {
   for (const [name, label] of [['authors', 'Авторы'], ['year', 'Год публикации'], ['journal', 'Журнал'], ['category', 'Категория']]) {
     if (paper[name] === '' || paper[name] === null) continue;
     const line = document.createElement('p');
-    line.className = 'paper-meta';
+    line.className = `paper-meta paper-meta-${name}`;
     line.textContent = `${label}: ${paper[name]}`;
     metadata.append(line);
   }
@@ -1158,6 +1349,10 @@ function renderPaper(paper) {
   footer.className = 'paper-footer';
   const actions = document.createElement('div');
   actions.className = 'paper-actions';
+  const open = dashboardElement('button', 'btn btn-secondary open-paper', 'Открыть статью');
+  open.type = 'button';
+  open.setAttribute('aria-controls', 'library-detail-panel');
+  open.addEventListener('click', () => openPaperWorkspace(paper.id, 'details', open));
   const edit = document.createElement('button');
   edit.className = 'btn btn-secondary';
   edit.type = 'button';
@@ -1166,13 +1361,15 @@ function renderPaper(paper) {
   edit.setAttribute('aria-controls', 'paper-modal');
   edit.setAttribute('aria-haspopup', 'dialog');
   edit.addEventListener('click', () => openEditor(paper.id, item, edit));
-  actions.append(renderStatusSelect(paper), edit, renderDeleteButton(paper));
+  actions.append(renderStatusSelect(paper), open, edit, renderDeleteButton(paper));
   footer.append(date, actions);
 
   const message = document.createElement('p');
   message.className = 'record-status paper-message';
   message.setAttribute('role', 'status');
-  item.append(renderBibliography(paper), footer, message, renderNotes(paper));
+  const overview = dashboardElement('div', 'paper-overview');
+  overview.append(renderBibliography(paper), footer, message);
+  item.append(overview, renderNotes(paper));
   return item;
 }
 
@@ -1212,12 +1409,12 @@ form.addEventListener('submit', (event) => {
     if (!updatePaper(id, { ...result.values, status })) { showHint(STORAGE_ERROR); return; }
     const item = paperCard(id);
     const saved = papers.find(p => p.id === id);
-    item.querySelector('.paper-bibliography').replaceChildren(...renderBibliography(saved).children);
+    setWorkspaceBibliography(item, saved, workspaceOpen && detailPaperId === id);
     item.querySelector('select').value = saved.status;
     item.dataset.status = saved.status;
     item.querySelector('.btn-delete[data-id]').setAttribute('aria-label', `Удалить статью «${saved.title}»`);
     getNotesComponent(id).quotes.setAttribute('aria-label', `Цитаты статьи «${saved.title}»`);
-    item.querySelector('.paper-message').textContent = 'Изменения сохранены';
+    recordMessage(item.querySelector('.paper-message'), 'Изменения сохранены');
     savedId = id;
   } else {
     const paper = { ...result.values, id: newId(), addedAt: Date.now(), status: formStatus.value, conclusions: '', quotes: [] };
@@ -1244,14 +1441,20 @@ function changePaperStatus(event) {
   if (!updatePaper(paper.id, { status: select.value })) {
     select.value = paper.status;
     showHint(STORAGE_ERROR);
+    recordMessage(paperCard(paper.id).querySelector('.paper-message'), STORAGE_ERROR, true);
+    const entry = readingEntries.get(paper.id);
+    if (entry) recordMessage(entry.message, STORAGE_ERROR, true);
     return;
   }
   const item = paperCard(paper.id);
   item.querySelector('select').value = select.value;
   item.dataset.status = select.value;
+  recordMessage(item.querySelector('.paper-message'), 'Статус сохранён.');
+  const entry = readingEntries.get(paper.id);
+  if (entry) recordMessage(entry.message, 'Статус сохранён.');
   renderCounter();
   updateRecordsView();
-  if (item.hidden) librarySearch.focus();
+  if (item.hidden && !workspaceOpen && !select.closest('.reading-item')) librarySearch.focus();
 }
 list.addEventListener('change', changePaperStatus);
 detailContent.addEventListener('change', changePaperStatus);
@@ -1263,7 +1466,8 @@ function deletePaper(event) {
   const index = papers.findIndex((p) => p.id === button.dataset.id);
   if (index === -1) return;
   const paper = papers[index];
-  const visibleIds = libraryOrder.filter(id => !paperCard(id).hidden);
+  const returnToReading = workspaceOpen && detailPaperId === paper.id && workspaceReturn?.section === 'reading';
+  const visibleIds = libraryOrder.filter(id => libraryMatches.has(id));
   const visibleIndex = visibleIds.indexOf(paper.id);
   const question = hasRecords(paper)
     ? `Удалить статью «${paper.title}» вместе с выводами и цитатами?`
@@ -1273,6 +1477,7 @@ function deletePaper(event) {
 
   if (!savePapers(papers.filter((p) => p.id !== paper.id))) {
     showHint(STORAGE_ERROR);
+    recordMessage(button.closest('.paper').querySelector('.paper-message'), STORAGE_ERROR, true);
     return;
   }
   if (editor && editor.id === paper.id) closeEditor(false);
@@ -1280,6 +1485,11 @@ function deletePaper(event) {
   button.closest('.paper').remove();
   renderCounter();
   updateRecordsView();
+
+  if (returnToReading) {
+    navigateToSection('reading');
+    return;
+  }
 
   // фокус — на следующую статью, а если статей нет — на поле названия
   const visible = libraryOrder.map(paperCard).filter(item => !item.hidden);
@@ -1359,6 +1569,7 @@ downloadButton.addEventListener('click', () => {
 });
 
 libraryNav.addEventListener('click', () => navigateToSection('library'));
+document.getElementById('nav-reading').addEventListener('click', () => navigateToSection('reading'));
 cardsToggle.addEventListener('click', () => setLibraryMode('cards'));
 tableToggle.addEventListener('click', () => setLibraryMode('table'));
 dashboardNav.addEventListener('click', () => navigateToSection('dashboard'));

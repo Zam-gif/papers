@@ -59,7 +59,7 @@ function run() {
     const app = library();
     assert.equal(app.eval('activeSection'), 'dashboard');
     assert.equal(app.elements['dashboard-view'].hidden, false); assert.equal(app.elements['library-view'].hidden, true);
-    assert.deepEqual(app.elements['nav-dashboard'].parentElement.children.map((item) => item.id), ['nav-dashboard', 'nav-library']);
+    assert.deepEqual(app.elements['nav-dashboard'].parentElement.children.map((item) => item.id), ['nav-dashboard', 'nav-library', 'nav-reading']);
     assert.equal(app.elements['nav-dashboard'].attributes['aria-current'], 'page');
     assert.equal(app.elements['nav-library'].hasAttribute('aria-current'), false);
     assert.equal(app.elements['main-content'].attributes['aria-labelledby'], 'dashboard-heading');

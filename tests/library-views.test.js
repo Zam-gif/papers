@@ -124,9 +124,12 @@ function run() {
     assert.equal(a.state()[1].status, 'reading'); assert.equal(card(a, 'B').dataset.status, 'reading'); assert.equal(row(a, 'B', !mobile).select.value, 'reading'); assert.match(a.elements.counter.textContent, /Читаю: 2/);
     assert.equal(a.eval('dashboardSummary(papers).statuses.reading'), 2);
   });
-  test('status filtered out hides row and details, moves focus to search', () => {
+  test('status filtered out hides row, keeps workspace usable, and returns to search', () => {
     const a = app(); mode(a, 'table'); condition(a, 'filter-status', 'reading'); action(a, 'notes'); const select = row(a).select; select.value = 'done'; select.fire('change');
-    assert.deepEqual(ids(a), []); assert.equal(a.elements['library-detail-panel'].hidden, true); assert.equal(a.eval('document.activeElement'), a.elements['library-search']);
+    assert.deepEqual(ids(a), []); assert.equal(a.elements['library-detail-panel'].hidden, false);
+    assert.equal(a.eval('detailPaperId'), 'paper-A'); assert.equal(a.state()[0].status, 'done');
+    a.elements['workspace-back'].fire('click');
+    assert.equal(a.elements['library-detail-panel'].hidden, true); assert.equal(a.eval('document.activeElement'), a.elements['library-search']);
   });
   test('delete uses visible sorted order for next focus and removes projections/panel', () => {
     const a = app(); mode(a, 'table'); condition(a, 'library-sort', 'added-asc'); action(a, 'details', 'B'); action(a, 'delete', 'B');

@@ -23,6 +23,10 @@
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><path d="M4 4h5v16H4zM10 4h5v16h-5zM16 5l4-1 3 15-4 1z"/></svg>
           <span>Библиотека</span>
         </button>
+        <button id="nav-reading" class="nav-item" type="button" aria-controls="reading-view">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><path d="M3 4h7l2 2 2-2h7v16h-7l-2 1-2-1H3zM12 6v15M6 9h3M15 9h3M6 13h3M15 13h3"/></svg>
+          <span>Список чтения</span>
+        </button>
       </nav>
       <p class="sidebar-note">Личная библиотека<br><span>Данные хранятся в этом браузере</span></p>
     </aside>
@@ -60,7 +64,42 @@
             </section>
           </div>
         </section>
+        <section id="reading-view" class="app-view" aria-labelledby="reading-heading" hidden>
+          <header class="header">
+            <p class="eyebrow">Работа с источниками</p>
+            <h1 id="reading-heading" tabindex="-1">Список чтения</h1>
+            <p class="lead">Все публикации по этапам чтения. Поиск и фильтры библиотеки не ограничивают эту доску.</p>
+          </header>
+          <p id="reading-error" class="card dashboard-error" role="alert" hidden></p>
+          <div id="reading-content">
+            <section class="card reading-overview" aria-labelledby="reading-overview-heading">
+              <div class="panel-heading"><h2 id="reading-overview-heading">Прогресс чтения</h2><p id="reading-total"></p></div>
+              <div class="reading-progress-summary"><p id="reading-board-summary" class="record-help"></p><p id="reading-board-percent" class="progress-percent"></p></div>
+              <progress id="reading-board-progress" max="100" value="0" aria-labelledby="reading-overview-heading" aria-describedby="reading-board-summary"></progress>
+              <p class="record-help">Показатели рассчитаны по всей сохранённой библиотеке.</p>
+            </section>
+            <p id="reading-empty" class="empty" hidden>В библиотеке пока нет публикаций. Добавьте первую статью кнопкой в верхней панели.</p>
+            <div id="reading-board" class="reading-board">
+              <section class="reading-column" data-status="toread" aria-labelledby="reading-toread-heading">
+                <header class="reading-column-header"><h2 id="reading-toread-heading">Прочитать</h2><span id="reading-count-toread" class="reading-count"></span></header>
+                <p id="reading-empty-toread" class="record-help">Пока нет статей со статусом «Прочитать».</p>
+                <ul id="reading-list-toread" class="reading-items" aria-label="Публикации: Прочитать"></ul>
+              </section>
+              <section class="reading-column" data-status="reading" aria-labelledby="reading-reading-heading">
+                <header class="reading-column-header"><h2 id="reading-reading-heading">Читаю</h2><span id="reading-count-reading" class="reading-count"></span></header>
+                <p id="reading-empty-reading" class="record-help">Пока нет статей со статусом «Читаю».</p>
+                <ul id="reading-list-reading" class="reading-items" aria-label="Публикации: Читаю"></ul>
+              </section>
+              <section class="reading-column" data-status="done" aria-labelledby="reading-done-heading">
+                <header class="reading-column-header"><h2 id="reading-done-heading">Прочитано</h2><span id="reading-count-done" class="reading-count"></span></header>
+                <p id="reading-empty-done" class="record-help">Пока нет статей со статусом «Прочитано».</p>
+                <ul id="reading-list-done" class="reading-items" aria-label="Публикации: Прочитано"></ul>
+              </section>
+            </div>
+          </div>
+        </section>
         <section id="library-view" class="app-view" aria-labelledby="library-heading" hidden>
+          <div id="library-browser">
           <header class="header">
             <p class="eyebrow">Рабочая область</p>
             <h1 id="library-heading" tabindex="-1">Библиотека</h1>
@@ -155,13 +194,18 @@
           <tbody id="library-table-body"></tbody>
         </table>
         <ul id="library-mobile-rows" class="library-mobile-rows" aria-label="Публикации — строки"></ul>
-        <section id="library-detail-panel" class="library-detail-panel" aria-labelledby="library-detail-heading" hidden>
-          <h3 id="library-detail-heading" tabindex="-1">Подробности статьи</h3>
-          <ul id="library-detail-content" class="list"></ul>
-        </section>
       </div>
     </section>
           </div>
+          </div>
+          <section id="library-detail-panel" class="library-detail-panel workspace-screen" aria-labelledby="workspace-title" hidden>
+            <header class="workspace-toolbar">
+              <button id="workspace-back" type="button" class="btn btn-secondary">← Назад в библиотеку</button>
+              <p id="library-detail-heading" class="eyebrow">Рабочее пространство статьи</p>
+              <p id="workspace-navigation-message" class="record-help" role="status"></p>
+            </header>
+            <ul id="library-detail-content" class="list"></ul>
+          </section>
         </section>
       </main>
     </div>

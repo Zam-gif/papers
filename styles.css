@@ -78,8 +78,8 @@ body {
   .app-shell { grid-template-columns: minmax(0, 1fr); }
   .app-sidebar { position: static; height: auto; padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--sidebar-border); }
   .sidebar-brand, .sidebar-note { display: none; }
-  .app-navigation { display: flex; }
-  .nav-item { width: auto; }
+  .app-navigation { display: flex; flex-wrap: wrap; }
+  .nav-item { width: auto; flex: 1 1 140px; }
   .app-topbar { padding: 16px; }
   .page { padding: 20px 16px 32px; }
 }
@@ -296,6 +296,93 @@ textarea { resize: vertical; min-height: 110px; }
 .edit-actions .btn { max-width: 100%; overflow-wrap: anywhere; }
 .paper-message { margin: 8px 0 0; overflow-wrap: anywhere; }
 .paper-message:empty { display: none; }
+
+/* Reading List: только производное представление всей библиотеки. */
+.reading-overview { display: grid; gap: 10px; margin-bottom: 16px; min-width: 0; }
+.reading-overview .panel-heading { margin: 0; }
+.reading-overview .panel-heading h2 { margin: 0; }
+.reading-progress-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.reading-overview progress { width: 100%; height: 10px; accent-color: var(--accent); }
+.reading-board { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 16px; min-width: 0; }
+.reading-column { min-width: 0; padding: 12px; border: 1px solid var(--line); border-top: 3px solid var(--status-toread); border-radius: var(--radius); background: var(--raised); }
+.reading-column[data-status="reading"] { border-top-color: var(--status-reading); }
+.reading-column[data-status="done"] { border-top-color: var(--status-done); }
+.reading-column-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.reading-column-header h2 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+.reading-count { flex-shrink: 0; min-width: 28px; padding: 3px 8px; text-align: center; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: .85rem; }
+.reading-items { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.reading-item { display: grid; gap: 10px; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); box-shadow: var(--shadow); }
+.reading-item-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin: 0; font-size: .95rem; line-height: 1.5; overflow-wrap: anywhere; }
+.reading-item-metadata { display: grid; gap: 4px; min-width: 0; }
+.reading-item-metadata:empty { display: none; }
+.reading-meta { margin: 0; font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
+.reading-meta-authors, .reading-meta-journal { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.reading-item-actions { display: grid; gap: 8px; min-width: 0; }
+.reading-item .paper-status { display: grid; gap: 4px; margin: 0; font-size: .8rem; }
+.reading-item .paper-status select { width: 100%; color: var(--text); border-left: 4px solid var(--status-toread); }
+.reading-item[data-status="reading"] select { border-left-color: var(--status-reading); }
+.reading-item[data-status="done"] select { border-left-color: var(--status-done); }
+.reading-item button, .reading-item select { min-width: 44px; min-height: 44px; max-width: 100%; }
+.reading-item button, .reading-item .record-status { overflow-wrap: anywhere; }
+.reading-item:focus-within { border-color: var(--accent); }
+#reading-heading { scroll-margin-top: 116px; }
+@media (min-width: 1024px) {
+  .reading-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1280px) {
+  .reading-board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 479px) {
+  #reading-heading { scroll-margin-top: 176px; }
+}
+
+/* Один компонент записей работает и в карточке, и на внутреннем экране статьи. */
+.quotes-panel { display: contents; }
+.workspace-section-title, .quote-empty, .note-clear { display: none; }
+.note-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.workspace-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
+.workspace-toolbar .eyebrow { margin: 0; }
+#workspace-navigation-message { flex-basis: 100%; }
+#workspace-navigation-message:empty { display: none; }
+#library-view .workspace-screen { margin-top: 0; }
+#library-view .workspace-screen .paper { padding: 0; background: transparent; border: 0; box-shadow: none; }
+.workspace-screen .paper-overview { padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); }
+#library-view .workspace-screen .paper-title { margin: 0 0 12px; font-size: clamp(1.35rem, 2vw, 1.85rem); line-height: 1.3; display: block; overflow: visible; white-space: normal; -webkit-line-clamp: unset; }
+.workspace-screen .paper-metadata { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 20px; }
+.workspace-screen .keyword-list { grid-column: 1 / -1; }
+.workspace-screen .paper-meta-authors { grid-column: 1 / -1; }
+.workspace-screen .paper-meta { line-height: 1.6; }
+.workspace-screen .paper-footer { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.workspace-screen .open-paper, .workspace-screen .paper-notes > summary { display: none; }
+#library-view .workspace-screen .paper-notes { margin-top: 14px; border: 0; }
+.workspace-screen .notes-content { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; gap: 16px; }
+.workspace-screen .notes-form, .workspace-screen .quotes-panel { display: grid; min-width: 0; padding: 18px; gap: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); }
+.workspace-screen .workspace-section-title { display: block; margin: 0; font-size: 1.05rem; }
+.workspace-screen .notes-form > .field { gap: 8px; font-size: .85rem; color: var(--muted); }
+.workspace-screen .notes-form textarea { min-height: 320px; line-height: 1.65; }
+.workspace-screen .quote-form { order: 3; padding-top: 14px; border-top: 1px solid var(--line); }
+.workspace-screen .quote-form h4 { font-size: .9rem; }
+.workspace-screen .quote-list { order: 1; gap: 10px; }
+.workspace-screen .quote-empty { order: 2; display: block; }
+.workspace-screen .note-clear { display: inline-flex; align-items: center; justify-content: center; }
+.workspace-screen button, .workspace-screen a, .workspace-screen select { min-width: 44px; min-height: 44px; max-width: 100%; }
+.workspace-screen .paper-status select { color: var(--text); border-left: 4px solid var(--status-toread); }
+.workspace-screen .paper[data-status="reading"] .paper-status select { border-left-color: var(--status-reading); }
+.workspace-screen .paper[data-status="done"] .paper-status select { border-left-color: var(--status-done); }
+.workspace-screen, .workspace-screen .paper-title, .workspace-screen button { overflow-wrap: anywhere; }
+.workspace-screen { scroll-margin-top: 100px; }
+@media (max-width: 1099px) {
+  .workspace-screen .notes-content { grid-template-columns: minmax(0, 1fr); }
+  .workspace-screen .notes-form textarea { min-height: 240px; }
+}
+@media (max-width: 599px) {
+  .workspace-screen .paper-metadata { grid-template-columns: minmax(0, 1fr); }
+  .workspace-screen .paper-overview, .workspace-screen .notes-form, .workspace-screen .quotes-panel { padding: 14px; }
+  .workspace-screen .paper-actions, .workspace-screen .paper-status { width: 100%; }
+  .workspace-screen .paper-status select { flex: 1; width: 100%; }
+  .workspace-screen .note-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .workspace-screen { scroll-margin-top: 176px; }
+}
 
 /* Общая форма статьи. showModal обеспечивает нативные inert-фон и удержание фокуса. */
 .paper-modal { width: min(820px, calc(100% - 24px)); max-width: calc(100% - 24px); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--text); box-shadow: 0 24px 80px rgba(23, 43, 77, .24); overflow: hidden; }
