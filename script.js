@@ -101,6 +101,44 @@ let detailPaperId = null;
 let libraryOrder = [];
 const tableRows = new Map();
 const mobileRows = new Map();
+// Один компонент и один черновик на статью. Контейнер не определяет их срок жизни.
+const notesComponents = new Map();
+const recordDrafts = new Map();
+
+function getNotesComponent(id) { return notesComponents.get(id) || null; }
+
+function getRecordDraft(id) {
+  const component = getNotesComponent(id);
+  const draft = recordDrafts.get(id);
+  if (!draft) return null;
+  // Читаем и программно изменённые значения (ввод, автозаполнение, тесты).
+  // Прямые ссылки работают также в скрытом или отсоединённом компоненте.
+  if (component) Object.assign(draft, {
+    conclusions: component.note.value,
+    quoteText: component.quoteText.value,
+    quotePage: component.page.value,
+  });
+  return draft;
+}
+
+function hasRecordDraft(id) {
+  const paper = papers.find(p => p.id === id);
+  const draft = getRecordDraft(id);
+  return Boolean(paper && draft && (draft.conclusions !== paper.conclusions
+    || draft.quoteText || draft.quotePage));
+}
+
+function hasUnsavedChanges() {
+  return modalIsDirty() || [...recordDrafts.keys()].some(hasRecordDraft);
+}
+
+function releaseNotesComponent(id) {
+  const component = getNotesComponent(id);
+  if (component) component.root.remove();
+  notesComponents.delete(id);
+  recordDrafts.delete(id);
+}
+
 const tableView = document.getElementById('library-table-view');
 const tableBody = document.getElementById('library-table-body');
 const mobileList = document.getElementById('library-mobile-rows');
@@ -127,8 +165,9 @@ function openPaperDetails(id, action = 'details', button = null) {
   detailPaperId = id;
   syncLibraryPresentation();
   if (action === 'notes') {
-    item.querySelector('.paper-notes').open = true;
-    item.querySelector('.notes-form').querySelector('textarea').focus();
+    const component = getNotesComponent(id);
+    component.root.open = true;
+    component.note.focus();
   } else {
     const heading = item.querySelector('.paper-title');
     heading.setAttribute('tabindex', '-1'); heading.focus({ preventScroll: true });
@@ -807,7 +846,7 @@ function updateRecordsView() {
     if (matches) matching.push({ paper, index, item });
     else hidden.push(item);
     // Совпавшие записи сразу доступны для чтения.
-    if (criteria.records && matches) item.querySelector('.paper-notes').open = true;
+    if (criteria.records && matches) getNotesComponent(paper.id).root.open = true;
   });
   matching.sort(compareViewEntries);
   libraryOrder = [...matching.map(entry => entry.paper.id), ...hidden.map(item => item.dataset.id)];
@@ -848,6 +887,7 @@ function renderQuote(quote, paper, quoteList, status) {
   remove.setAttribute('aria-label', `Удалить цитату со страницы ${quote.page}`);
   remove.addEventListener('click', () => {
     const current = papers.find((p) => p.id === paper.id);
+    if (!current) { recordMessage(status, 'Статья больше не найдена.', true); return; }
     if (!updatePaper(paper.id, { quotes: current.quotes.filter((q) => q.id !== quote.id) })) {
       recordMessage(status, STORAGE_ERROR, true);
       return;
@@ -856,7 +896,7 @@ function renderQuote(quote, paper, quoteList, status) {
     item.remove();
     recordMessage(status, 'Цитата удалена.');
     updateRecordsView();
-    (next ? next.querySelector('button') : quoteList.parentElement.querySelector('textarea')).focus();
+    (next ? next.querySelector('button') : getNotesComponent(paper.id).quoteText).focus();
   });
   footer.append(page, remove);
   item.append(text, footer);
@@ -864,6 +904,10 @@ function renderQuote(quote, paper, quoteList, status) {
 }
 
 function renderNotes(paper) {
+  const existing = getNotesComponent(paper.id);
+  if (existing) return existing.root;
+  const draft = recordDrafts.get(paper.id) || { conclusions: paper.conclusions, quoteText: '', quotePage: '' };
+  recordDrafts.set(paper.id, draft);
   const details = document.createElement('details');
   details.className = 'paper-notes';
   const summary = document.createElement('summary');
@@ -876,7 +920,7 @@ function renderNotes(paper) {
   noteLabel.className = 'field';
   noteLabel.textContent = 'Выводы';
   const note = document.createElement('textarea');
-  note.value = paper.conclusions;
+  note.value = draft.conclusions;
   note.rows = 4;
   noteLabel.append(note);
   const save = document.createElement('button');
@@ -886,14 +930,21 @@ function renderNotes(paper) {
   const noteStatus = document.createElement('p');
   noteStatus.className = 'record-status';
   noteStatus.setAttribute('role', 'status');
-  note.addEventListener('input', () => recordMessage(noteStatus, 'Есть несохранённые изменения.'));
+  note.addEventListener('input', () => {
+    getRecordDraft(paper.id);
+    const current = papers.find(p => p.id === paper.id);
+    recordMessage(noteStatus, current && note.value === current.conclusions ? '' : 'Есть несохранённые изменения.');
+  });
   noteForm.addEventListener('submit', (event) => {
     event.preventDefault();
+    getRecordDraft(paper.id);
+    if (!papers.some(p => p.id === paper.id)) { recordMessage(noteStatus, 'Статья больше не найдена.', true); return; }
     if (!updatePaper(paper.id, { conclusions: note.value.trim() })) {
       recordMessage(noteStatus, STORAGE_ERROR, true);
       return;
     }
     note.value = papers.find((p) => p.id === paper.id).conclusions;
+    getRecordDraft(paper.id);
     recordMessage(noteStatus, 'Выводы сохранены.');
     updateRecordsView();
   });
@@ -908,6 +959,7 @@ function renderNotes(paper) {
   quoteLabel.className = 'field';
   quoteLabel.textContent = 'Текст цитаты';
   const quoteText = document.createElement('textarea');
+  quoteText.value = draft.quoteText;
   quoteText.rows = 3;
   quoteLabel.append(quoteText);
   const pageLabel = document.createElement('label');
@@ -917,6 +969,7 @@ function renderNotes(paper) {
   page.type = 'text';
   page.inputMode = 'numeric';
   page.placeholder = 'Например, 12';
+  page.value = draft.quotePage;
   pageLabel.append(page);
   const add = document.createElement('button');
   add.className = 'btn';
@@ -934,12 +987,14 @@ function renderNotes(paper) {
   quotes.append(...paper.quotes.map((q) => renderQuote(q, paper, quotes, quoteStatus)));
   for (const field of [quoteText, page]) {
     field.addEventListener('input', () => {
+      getRecordDraft(paper.id);
       field.removeAttribute('aria-invalid');
       recordMessage(quoteStatus, '');
     });
   }
   quoteForm.addEventListener('submit', (event) => {
     event.preventDefault();
+    getRecordDraft(paper.id);
     quoteText.removeAttribute('aria-invalid');
     page.removeAttribute('aria-invalid');
     const text = quoteText.value.trim();
@@ -954,12 +1009,14 @@ function renderNotes(paper) {
     }
     const quote = { id: newId(), text, page: pageNumber };
     const current = papers.find((p) => p.id === paper.id);
+    if (!current) { recordMessage(quoteStatus, 'Статья больше не найдена.', true); return; }
     if (!updatePaper(paper.id, { quotes: [...current.quotes, quote] })) {
       recordMessage(quoteStatus, STORAGE_ERROR, true);
       return;
     }
     quotes.append(renderQuote(quote, paper, quotes, quoteStatus));
     quoteForm.reset();
+    getRecordDraft(paper.id);
     recordMessage(quoteStatus, 'Цитата сохранена.');
     updateRecordsView();
     quoteText.focus();
@@ -967,6 +1024,9 @@ function renderNotes(paper) {
   quoteForm.append(heading, quoteLabel, pageLabel, add, quoteStatus);
   content.append(noteForm, quoteForm, quotes);
   details.append(summary, content);
+  notesComponents.set(paper.id, {
+    root: details, content, noteForm, note, noteStatus, quoteForm, quoteText, page, quoteStatus, quotes,
+  });
   return details;
 }
 
@@ -1156,7 +1216,7 @@ form.addEventListener('submit', (event) => {
     item.querySelector('select').value = saved.status;
     item.dataset.status = saved.status;
     item.querySelector('.btn-delete[data-id]').setAttribute('aria-label', `Удалить статью «${saved.title}»`);
-    item.querySelector('.quote-list').setAttribute('aria-label', `Цитаты статьи «${saved.title}»`);
+    getNotesComponent(id).quotes.setAttribute('aria-label', `Цитаты статьи «${saved.title}»`);
     item.querySelector('.paper-message').textContent = 'Изменения сохранены';
     savedId = id;
   } else {
@@ -1216,6 +1276,7 @@ function deletePaper(event) {
     return;
   }
   if (editor && editor.id === paper.id) closeEditor(false);
+  releaseNotesComponent(paper.id);
   button.closest('.paper').remove();
   renderCounter();
   updateRecordsView();
@@ -1318,13 +1379,7 @@ paperModal.addEventListener('click', event => {
   backdropPointer = false;
 });
 window.addEventListener('beforeunload', event => {
-  const noteDraft = paperCards().some(item => {
-    const paper = papers.find(p => p.id === item.dataset.id);
-    const quote = item.querySelector('.quote-form');
-    return item.querySelector('.notes-form').querySelector('textarea').value !== paper.conclusions
-      || Boolean(quote.querySelector('textarea').value || quote.querySelector('input').value);
-  });
-  if (modalIsDirty() || noteDraft) { event.preventDefault(); event.returnValue = ''; }
+  if (hasUnsavedChanges()) { event.preventDefault(); event.returnValue = ''; }
 });
 
 render();
