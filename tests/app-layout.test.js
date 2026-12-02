@@ -189,23 +189,29 @@ function run() {
     const app = open(); app.elements['nav-library'].fire('click'); app.elements['add-paper-shortcut'].fire('click');
     assert.deepEqual(app.state(), []); assert.equal(app.elements.list.children.length, 0); assert.equal(app.raw(), null); assert.equal(app.writes.length, 0);
   });
-  test('shell has one implemented modal and table without premature theme/dependencies', () => {
-    assert.doesNotMatch(html, /<canvas\b|id="theme-toggle"|type="module"|https?:\/\//);
+  test('shell has one modal and library table, with Tailwind as the only external script', () => {
+    const tailwind = '<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>';
+    assert.ok(html.match(/<head>[\s\S]*?<\/head>/)[0].includes(tailwind));
+    assert.doesNotMatch(html.replace(tailwind, ''), /<canvas\b|id="theme-toggle"|type="module"|https?:\/\/|(?:src|href)\s*=\s*["']?\/\//i);
     assert.equal((html.match(/<dialog\b/g) || []).length, 1);
     assert.match(html, /id="library-table"/);
-    assert.equal((html.match(/<script\b/g) || []).length, 1);
+    assert.equal((html.match(/<script\b/gi) || []).length, 2);
     assert.match(html, /<script src="script.js"><\/script>/); assert.match(html, /href="styles.css"/);
     assert.match(css, /color-scheme:\s*light/); assert.doesNotMatch(css, /prefers-color-scheme/);
   });
   test('static layout styles specify narrow-screen stacking and wide-screen space, without overflow masking', () => {
-    assert.match(css, /\.app-shell\s*\{[^}]*grid-template-columns:\s*248px minmax\(0, 1fr\)/);
-    assert.match(css, /@media\s*\(max-width:\s*767px\)[\s\S]*\.app-shell\s*\{\s*grid-template-columns:\s*minmax\(0, 1fr\)/);
+    const shell = html.match(/class="app-shell ([^"]+)"/)[1].split(' ');
+    assert.ok(shell.includes('grid-cols-[248px_minmax(0,1fr)]'));
+    assert.ok(shell.includes('[@media(max-width:767px)]:grid-cols-[minmax(0,1fr)]'));
     assert.match(css, /\.page\s*\{[^}]*max-width:\s*none/);
     assert.match(css, /@media\s*\(min-width:\s*1280px\)[\s\S]*\.form\s*\{\s*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\)/);
     assert.doesNotMatch(css, /overflow-x:\s*hidden/);
   });
-  test('static CSS includes 44px controls, visible focus, skip-link and scroll offset for topbar', () => {
-    assert.match(css, /\.nav-item\s*\{[^}]*min-height:\s*44px/);
+  test('controls keep their 44px minimum, visible focus, skip-link and scroll offset for topbar', () => {
+    const navItems = [...html.matchAll(/class="nav-item ([^"]+)"/g)];
+    assert.equal(navItems.length, 3);
+    for (const [, classes] of navItems) assert.ok(classes.split(' ').includes('min-h-[44px]'));
+    assert.ok(html.match(/class="add-paper-shortcut ([^"]+)"/)[1].split(' ').includes('min-h-[44px]'));
     assert.match(css, /\.btn\s*\{[^}]*min-height:\s*44px/);
     assert.match(css, /input,\s*select,\s*textarea\s*\{[^}]*min-height:\s*44px/);
     assert.match(css, /\.skip-link\s*\{[^}]*min-height:\s*44px/);

@@ -8,6 +8,7 @@ const { open, extended } = require('./model-data.test.js').helpers;
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
 const colors = Object.fromEntries([...css.matchAll(/--([\w-]+):\s*(#[\da-f]{6})/gi)].map((match) => [match[1], match[2].toUpperCase()]));
+const themeColors = Object.fromEntries([...html.matchAll(/--color-([\w-]+):\s*(#[\da-f]{6})/gi)].map((match) => [match[1], match[2].toUpperCase()]));
 function contrast(a, b) {
   const luminance = (hex) => {
     const rgb = hex.match(/[\da-f]{2}/gi).map((part) => parseInt(part, 16) / 255)
@@ -24,17 +25,27 @@ function run() {
     catch (error) { results.push({ name, passed: false, error: error.stack }); }
   };
   test('requested academic palette uses exact semantic tokens, native controls use light scheme', () => {
-    for (const [name, value] of Object.entries({ bg: '#F4F6FA', card: '#FFFFFF', sidebar: '#172B4D',
+    for (const [name, value] of Object.entries({ bg: '#F4F6FA', card: '#FFFFFF',
       text: '#1E293B', muted: '#64748B', accent: '#2563EB', line: '#E2E8F0' })) assert.equal(colors[name], value);
+    assert.equal(themeColors.primary, '#1E40AF');
     assert.match(css, /color-scheme:\s*light/); assert.doesNotMatch(html, /id="theme-toggle"/);
   });
   test('dark sidebar has separate readable text, active navigation and focus colors', () => {
-    assert.ok(contrast(colors['sidebar-text'], colors.sidebar) >= 4.5);
-    assert.ok(contrast(colors['sidebar-muted'], colors.sidebar) >= 4.5);
-    assert.ok(contrast(colors['sidebar-accent'], colors['sidebar-active']) >= 4.5);
-    assert.ok(contrast(colors['sidebar-accent'], colors.sidebar) >= 3);
-    assert.match(css, /\.app-sidebar\s*\{[^}]*color:\s*var\(--sidebar-text\)/);
-    assert.match(css, /\.app-sidebar :focus-visible\s*\{[^}]*outline-color:\s*var\(--sidebar-accent\)/);
+    assert.ok(contrast(themeColors['on-primary'], themeColors.primary) >= 4.5);
+    assert.ok(contrast(themeColors['primary-container'], themeColors.primary) >= 4.5);
+    assert.ok(contrast(themeColors['on-primary-container'], themeColors['primary-container']) >= 4.5);
+    assert.ok(contrast(themeColors['on-surface'], themeColors.surface) >= 4.5);
+    assert.ok(contrast(themeColors['on-surface-variant'], themeColors.surface) >= 4.5);
+    assert.ok(contrast(themeColors.primary, themeColors.surface) >= 3);
+    const sidebar = html.match(/class="app-sidebar ([^"]+)"/)[1].split(' ');
+    assert.ok(sidebar.includes('bg-primary') && sidebar.includes('text-on-primary'));
+    for (const [, attributes] of html.matchAll(/class="nav-item ([^"]+)"/g)) {
+      const classes = attributes.split(' ');
+      for (const value of ['aria-[current=page]:bg-primary-container', 'aria-[current=page]:text-on-primary-container',
+        'hover:bg-primary-container', 'hover:text-on-primary-container', 'focus-visible:outline-primary-container!']) {
+        assert.ok(classes.includes(value), value);
+      }
+    }
   });
   test('secondary text outside white cards maintains 4.5:1 contrast on main background', () => {
     assert.ok(contrast(colors['muted-on-bg'] || colors.muted, colors.bg) >= 4.5,
@@ -44,7 +55,7 @@ function run() {
   });
   test('workspace has no capped center column or fixed narrow form column', () => {
     assert.match(css, /\.page\s*\{[^}]*width:\s*100%[^}]*max-width:\s*none/);
-    assert.match(css, /\.app-shell\s*\{[^}]*grid-template-columns:\s*248px minmax\(0, 1fr\)/);
+    assert.ok(html.match(/class="app-shell ([^"]+)"/)[1].split(' ').includes('grid-cols-[248px_minmax(0,1fr)]'));
     assert.doesNotMatch(css, /max-width:\s*1480px|grid-template-columns:\s*312px/);
     assert.match(css, /\.library-workspace\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/);
   });

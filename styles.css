@@ -1,11 +1,5 @@
 :root {
   --bg: #F4F6FA;
-  --sidebar: #172B4D;
-  --sidebar-text: #F8FAFC;
-  --sidebar-muted: #B9C7DC;
-  --sidebar-border: #344B6B;
-  --sidebar-active: #25416A;
-  --sidebar-accent: #B7D3FF;
   --card: #FFFFFF;
   --raised: #F1F5F9;
   --text: #1E293B;
@@ -42,25 +36,7 @@ body {
   padding: 24px 24px 40px;
 }
 
-/* Оболочка приложения: обзор и библиотека используют одну рабочую область. */
-.app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
-.app-sidebar { position: sticky; top: 0; align-self: start; display: flex; flex-direction: column; gap: 28px; height: 100vh; min-width: 0; padding: 24px 18px; color: var(--sidebar-text); background: var(--sidebar); border-right: 1px solid var(--sidebar-border); }
-.sidebar-brand { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
-.brand-mark { display: grid; place-items: center; flex: 0 0 38px; height: 38px; border: 1px solid var(--sidebar-border); border-radius: 10px; color: var(--sidebar-accent); font-size: .85rem; font-weight: 700; }
-.sidebar-name { margin: 0; font-size: .95rem; font-weight: 650; line-height: 1.35; }
-.sidebar-caption, .topbar-caption { margin: 6px 0 0; font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
-.sidebar-caption { color: var(--sidebar-muted); }
-.app-navigation { display: grid; gap: 8px; }
-.nav-item { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; min-height: 44px; padding: 12px 14px; border: 1px solid transparent; border-radius: 9px; font: inherit; font-size: .9rem; text-align: left; color: var(--sidebar-text); background: transparent; cursor: pointer; overflow-wrap: anywhere; }
-.nav-item[aria-current="page"], .nav-item:hover { color: var(--sidebar-accent); border-color: var(--sidebar-border); background: var(--sidebar-active); }
-.nav-icon { flex: 0 0 20px; width: 20px; height: 20px; }
-.sidebar-note { margin: auto 0 0; padding-top: 18px; border-top: 1px solid var(--sidebar-border); font-size: .8rem; }
-.sidebar-note span { display: block; margin-top: 6px; color: var(--sidebar-muted); line-height: 1.5; }
-.app-main, .app-view, .library-workspace, .add-paper-panel { min-width: 0; }
-.app-topbar { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-height: 76px; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--line); }
-.app-topbar > div { min-width: 0; }
-.app-name { margin: 0; font-size: 1rem; font-weight: 650; overflow-wrap: anywhere; }
-.add-paper-shortcut { display: inline-flex; align-items: center; justify-content: center; gap: 8px; max-width: 100%; }
+.app-view, .library-workspace, .add-paper-panel { min-width: 0; }
 .library-workspace { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 16px; }
 .panel-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; margin-bottom: 14px; }
 .panel-heading h2, .section-title { margin: 0 0 8px; font-size: 1.05rem; }
@@ -72,19 +48,11 @@ body {
 .skip-link { position: fixed; left: 16px; top: 8px; z-index: 30; display: flex; align-items: center; min-height: 44px; max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 8px; color: var(--accent-text); background: var(--accent); transform: translateY(-160%); }
 .skip-link:focus { transform: translateY(0); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.app-sidebar :focus-visible { outline-color: var(--sidebar-accent); }
 #main-content, #library-heading, #paper-form { scroll-margin-top: 116px; }
 @media (max-width: 767px) {
-  .app-shell { grid-template-columns: minmax(0, 1fr); }
-  .app-sidebar { position: static; height: auto; padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--sidebar-border); }
-  .sidebar-brand, .sidebar-note { display: none; }
-  .app-navigation { display: flex; flex-wrap: wrap; }
-  .nav-item { width: auto; flex: 1 1 140px; }
-  .app-topbar { padding: 16px; }
   .page { padding: 20px 16px 32px; }
 }
 @media (max-width: 479px) {
-  .add-paper-shortcut { width: 100%; }
   #main-content, #library-heading, #paper-form { scroll-margin-top: 176px; }
 }
 

@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { open, extended } = require('./model-data.test.js').helpers;
 const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const fixture = () => [extended(), {
   ...extended(), id: 'B', title: 'CRISPR', doi: '10.1234/b', authors: 'Martin Jinek', year: 2012,
   journal: 'Science', category: 'Биология', status: 'done', conclusions: 'Вывод B', quotes: [{ id: 'quote-B', text: 'Цитата B', page: 25 }],
@@ -218,7 +219,9 @@ function run() {
     assert.match(css, /\.reading-board\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
     assert.match(css, /@media \(min-width: 1024px\)\s*\{\s*\.reading-board\s*\{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
     assert.match(css, /@media \(min-width: 1280px\)\s*\{\s*\.reading-board\s*\{[^}]*repeat\(3, minmax\(0, 1fr\)\)/);
-    assert.match(css, /\.app-navigation\s*\{[^}]*display: flex; flex-wrap: wrap/);
+    const navigation = html.match(/class="app-navigation ([^"]+)"/)[1].split(' ');
+    assert.ok(navigation.includes('[@media(max-width:767px)]:flex'));
+    assert.ok(navigation.includes('[@media(max-width:767px)]:flex-wrap'));
     assert.match(css, /\.reading-item button, \.reading-item select\s*\{[^}]*min-width: 44px; min-height: 44px/);
     for (const key of ['toread', 'reading', 'done']) assert.match(css, new RegExp('var\\(--status-'+key+'\\)'));
     assert.match(css, /:focus-visible\s*\{[^}]*outline:/); assert.doesNotMatch(css, /overflow-x:\s*hidden/);

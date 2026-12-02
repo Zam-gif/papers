@@ -389,11 +389,14 @@ function run() {
     assert.match(css, /\.chart-data summary\s*\{[^}]*min-height: 44px/);
     assert.match(css, /\.chart-table\s*\{[^}]*table-layout: fixed/); assert.doesNotMatch(css, /overflow-x:\s*hidden/);
   });
-  test('implemented library table and single modal allowed without theme or external dependency', () => {
-    assert.doesNotMatch(html, /<canvas\b|id="theme-toggle"|https?:\/\//);
+  test('implemented library table and single modal with only the allowed Tailwind CDN', () => {
+    const tailwind = '<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>';
+    assert.ok(html.match(/<head>[\s\S]*?<\/head>/)[0].includes(tailwind));
+    assert.doesNotMatch(html.replace(tailwind, ''), /<canvas\b|id="theme-toggle"|https?:\/\/|(?:src|href)\s*=\s*["']?\/\//i);
     assert.equal((html.match(/<dialog\b/g) || []).length, 1);
     assert.match(html, /id="library-table"/);
-    assert.equal((html.match(/<script\b/g) || []).length, 1);
+    assert.equal((html.match(/<script\b/gi) || []).length, 2);
+    assert.match(html, /<script src="script.js"><\/script>/);
   });
   test('accept hidden target resets all six conditions and accepted values without writing', () => {
     const app = library(); const before = app.raw();

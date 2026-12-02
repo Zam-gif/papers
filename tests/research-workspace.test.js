@@ -41,7 +41,7 @@ function run() {
       assert.equal(a.eval('document.activeElement') === item.querySelector('.paper-title'), true);
       assert.equal(a.elements['main-content'].attributes['aria-labelledby'], 'workspace-title');
       assert.equal(a.raw(), before); assert.equal(a.writes.length, 0);
-      assert.equal(nodes(a.eval('document.body')).filter(n => n.className === 'nav-item').length, 3);
+      assert.equal(nodes(a.eval('document.body')).filter(n => n.className.split(' ').includes('nav-item')).length, 3);
       assert.equal(nodes(a.eval('document.body')).filter(n => n.tagName === 'h1' && n.getClientRects().length).length, 1);
     });
     test(`${mode}/${mobile}: back retains six conditions, mode, focus and scroll`, () => {
