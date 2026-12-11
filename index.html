@@ -174,7 +174,7 @@
               <progress id="reading-progress" max="100" value="0" aria-labelledby="progress-heading" aria-describedby="reading-progress-text"></progress>
               <p id="reading-progress-text" class="record-help"></p>
             </section>
-            <div class="dashboard-charts">
+            <div class="dashboard-charts grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
               <figure class="card dashboard-chart"><figcaption><h2 id="status-chart-heading">Статусы чтения</h2></figcaption><div id="status-chart" class="chart-body"></div></figure>
               <figure class="card dashboard-chart"><figcaption><h2 id="year-chart-heading">Публикации по годам</h2></figcaption><div id="year-chart" class="chart-body"></div></figure>
               <figure class="card dashboard-chart"><figcaption><h2 id="category-chart-heading">Категории исследований</h2></figcaption><div id="category-chart" class="chart-body"></div></figure>
@@ -201,7 +201,7 @@
               <p class="record-help">Показатели рассчитаны по всей сохранённой библиотеке.</p>
             </section>
             <p id="reading-empty" class="empty" hidden>В библиотеке пока нет публикаций. Добавьте первую статью кнопкой в верхней панели.</p>
-            <div id="reading-board" class="reading-board">
+            <div id="reading-board" class="reading-board grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
               <section class="reading-column" data-status="toread" aria-labelledby="reading-toread-heading">
                 <header class="reading-column-header"><h2 id="reading-toread-heading">Прочитать</h2><span id="reading-count-toread" class="reading-count"></span></header>
                 <p id="reading-empty-toread" class="record-help">Пока нет статей со статусом «Прочитать».</p>
@@ -308,7 +308,7 @@
       </div>
       <p id="empty" class="empty">Список пуст — добавьте первую статью.</p>
       <p id="no-results" class="empty" hidden>Статьи не найдены. Измените или сбросьте условия поиска и фильтры.</p>
-      <ul id="list" class="list"></ul>
+      <ul id="list" class="list grid-cols-1 md:grid-cols-2"></ul>
       <div id="library-table-view" hidden>
         <table id="library-table" class="library-table">
           <caption>Публикации научной библиотеки</caption>

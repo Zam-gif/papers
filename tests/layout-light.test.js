@@ -95,7 +95,7 @@ function run() {
     assert.equal(app.writes.length, 0);
   });
   test('responsive cards and controls have width limits without hiding page overflow', () => {
-    assert.match(css, /\.list\s*\{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
+    assert.ok(html.match(/id="list" class="list ([^"]+)"/)[1].split(' ').includes('md:grid-cols-2'));
     assert.match(css, /\.form-footer\s*\{[^}]*flex-wrap:\s*wrap/);
     assert.match(css, /\.export-toolbar\s*\{[^}]*flex-wrap:\s*wrap/);
     assert.match(css, /\.library-search-field\s*\{[^}]*minmax\(0, 1fr\) auto/);

@@ -216,9 +216,9 @@ function run() {
     assert.equal(a.elements['reading-board-progress'].attributes['aria-describedby'], 'reading-board-summary');
   });
   test('responsive board defines three/two/one columns, wrapped mobile nav and 44px controls', () => {
-    assert.match(css, /\.reading-board\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
-    assert.match(css, /@media \(min-width: 1024px\)\s*\{\s*\.reading-board\s*\{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
-    assert.match(css, /@media \(min-width: 1280px\)\s*\{\s*\.reading-board\s*\{[^}]*repeat\(3, minmax\(0, 1fr\)\)/);
+    const board = html.match(/class="reading-board ([^"]+)"/)[1].split(' ');
+    for (const value of ['grid-cols-1', 'md:grid-cols-2', 'xl:grid-cols-3']) assert.ok(board.includes(value), value);
+    assert.doesNotMatch(css, /\.reading-board\s*\{[^}]*grid-template-columns/);
     const navigation = html.match(/class="app-navigation ([^"]+)"/)[1].split(' ');
     assert.ok(navigation.includes('flex'));
     assert.ok(navigation.includes('flex-wrap'));

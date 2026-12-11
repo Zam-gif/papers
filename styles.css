@@ -228,7 +228,6 @@ select:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-co
   .sorting-field { grid-column: auto; }
   .library-filters { grid-template-columns: minmax(0, 1fr) auto; }
   .library-filters > .btn { max-width: 230px; }
-  .list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .record-help { margin: 0; color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
 button:disabled { opacity: .55; cursor: default; }
@@ -271,7 +270,7 @@ textarea { resize: vertical; min-height: 110px; }
 .reading-overview .panel-heading h2 { margin: 0; }
 .reading-progress-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .reading-overview progress { width: 100%; height: 10px; accent-color: var(--accent); }
-.reading-board { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 16px; min-width: 0; }
+.reading-board { display: grid; align-items: start; gap: 16px; min-width: 0; }
 .reading-column { min-width: 0; padding: 12px; border: 1px solid var(--line); border-top: 3px solid var(--status-toread); border-radius: var(--radius); background: var(--raised); }
 .reading-column[data-status="reading"] { border-top-color: var(--status-reading); }
 .reading-column[data-status="done"] { border-top-color: var(--status-done); }
@@ -294,12 +293,6 @@ textarea { resize: vertical; min-height: 110px; }
 .reading-item button, .reading-item .record-status { overflow-wrap: anywhere; }
 .reading-item:focus-within { border-color: var(--accent); }
 #reading-heading { scroll-margin-top: 116px; }
-@media (min-width: 1024px) {
-  .reading-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (min-width: 1280px) {
-  .reading-board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
 @media (max-width: 479px) {
   #reading-heading { scroll-margin-top: 176px; }
 }
@@ -413,7 +406,6 @@ textarea { resize: vertical; min-height: 110px; }
 .library-mobile-row[data-status="reading"] { border-left-color: var(--status-reading); }
 .library-mobile-row[data-status="done"] { border-left-color: var(--status-done); }
 .library-detail-panel { min-width: 0; margin-top: 18px; scroll-margin-top: 116px; }
-.library-detail-panel > .list { grid-template-columns: minmax(0, 1fr); }
 .library-mobile-rows { display: none; margin: 0; padding: 0; list-style: none; }
 .library-mobile-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 12px; min-width: 0; border: 1px solid var(--line); border-left: 3px solid var(--status-toread); border-radius: var(--radius); background: var(--card); }
 .library-mobile-row .cell-title, .library-mobile-row .cell-authors, .library-mobile-row .cell-actions { grid-column: 1 / -1; }
@@ -456,7 +448,7 @@ textarea { resize: vertical; min-height: 110px; }
 .dashboard-progress progress::-webkit-progress-bar { background: var(--line); border-radius: 8px; }
 .dashboard-progress progress::-webkit-progress-value { background: var(--accent); border-radius: 8px; }
 .dashboard-progress progress::-moz-progress-bar { background: var(--accent); border-radius: 8px; }
-.dashboard-charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; align-items: stretch; }
+.dashboard-charts { display: grid; gap: 16px; min-width: 0; align-items: stretch; }
 .dashboard-chart { display: flex; flex-direction: column; margin: 0; min-width: 0; }
 .chart-body { display: grid; align-content: start; gap: 10px; margin-top: 12px; min-width: 0; }
 .status-donut { display: block; width: 140px; max-width: 100%; height: auto; margin: 0 auto; }
@@ -503,14 +495,8 @@ textarea { resize: vertical; min-height: 110px; }
 @media (min-width: 640px) {
   .dashboard-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (min-width: 768px) {
-  .dashboard-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 @media (min-width: 1024px) {
   .dashboard-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-@media (min-width: 1366px) {
-  .dashboard-charts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 479px) {
   #dashboard-heading, .paper-title { scroll-margin-top: 176px; }

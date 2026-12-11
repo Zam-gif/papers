@@ -385,7 +385,8 @@ function run() {
     assert.match(css, /\.dashboard-metrics\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
     assert.match(css, /@media \(min-width: 640px\)[\s\S]*\.dashboard-metrics\s*\{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
     assert.match(css, /@media \(min-width: 1024px\)[\s\S]*\.dashboard-metrics\s*\{[^}]*repeat\(4, minmax\(0, 1fr\)\)/);
-    assert.match(css, /@media \(min-width: 1366px\)[\s\S]*\.dashboard-charts\s*\{[^}]*repeat\(3, minmax\(0, 1fr\)\)/);
+    const charts = html.match(/class="dashboard-charts ([^"]+)"/)[1].split(' ');
+    for (const value of ['grid-cols-1', 'md:grid-cols-2', 'xl:grid-cols-3']) assert.ok(charts.includes(value), value);
     assert.match(css, /\.chart-data summary\s*\{[^}]*min-height: 44px/);
     assert.match(css, /\.chart-table\s*\{[^}]*table-layout: fixed/); assert.doesNotMatch(css, /overflow-x:\s*hidden/);
   });
@@ -501,7 +502,7 @@ function run() {
   });
   test('compact grids stretch chart cards by row, stack on phone and preserve long category wrapping', () => {
     assert.match(css, /\.dashboard-charts\s*\{[^}]*align-items: stretch/);
-    assert.match(css, /@media \(min-width: 768px\)[\s\S]*\.dashboard-charts\s*\{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
+    assert.doesNotMatch(css, /\.dashboard-charts\s*\{[^}]*grid-template-columns/);
     assert.match(css, /\.dashboard-chart\s*\{[^}]*display: flex/);
     assert.match(css, /\.category-bar-label span\s*\{[^}]*overflow-wrap: anywhere/);
     assert.match(css, /\.paper\[data-navigation-target="true"\]\s*\{[^}]*outline: 2px solid var\(--accent\)/);
