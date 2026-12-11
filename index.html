@@ -310,12 +310,12 @@
       <p id="no-results" class="empty" hidden>Статьи не найдены. Измените или сбросьте условия поиска и фильтры.</p>
       <ul id="list" class="list grid-cols-1 md:grid-cols-2"></ul>
       <div id="library-table-view" hidden>
-        <table id="library-table" class="library-table">
+        <table id="library-table" class="library-table hidden xl:table">
           <caption>Публикации научной библиотеки</caption>
-          <thead><tr><th scope="col">Название</th><th scope="col">Авторы</th><th scope="col">Год</th><th scope="col">Журнал</th><th scope="col">Категория</th><th scope="col">Статус</th><th scope="col">Действия</th></tr></thead>
+          <thead><tr><th scope="col">Название</th><th scope="col" class="w-[12%]">Авторы</th><th scope="col" class="w-[52px]">Год</th><th scope="col" class="w-[12%]">Журнал</th><th scope="col" class="w-[12%]">Категория</th><th scope="col" class="w-[140px]">Статус</th><th scope="col" class="w-[196px]">Действия</th></tr></thead>
           <tbody id="library-table-body"></tbody>
         </table>
-        <ul id="library-mobile-rows" class="library-mobile-rows" aria-label="Публикации — строки"></ul>
+        <ul id="library-mobile-rows" class="library-mobile-rows grid gap-3 xl:hidden" aria-label="Публикации — строки"></ul>
       </div>
     </section>
           </div>

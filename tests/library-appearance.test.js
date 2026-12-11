@@ -100,13 +100,13 @@ function run() {
   test('table has horizontal separators, hover/focus highlighting and title gets remaining width', () => {
     assert.match(css, /\.library-table th, \.library-table td\s*\{[^}]*padding: 6px;[^}]*border: 0;[^}]*border-bottom: 1px solid var\(--line\)/);
     assert.match(css, /\.library-row:hover, \.library-row:focus-within/);
-    assert.match(css, /\.library-table thead th:first-child\s*\{ width: auto/);
-    assert.match(css, /\.library-table thead th:last-child\s*\{ width: 196px/);
+    assert.match(html, /<th scope="col">Название<\/th>/);
+    assert.match(html, /<th scope="col" class="w-\[196px\]">Действия<\/th>/);
   });
   test('status colors use existing variables and do not ellipsize status text', () => {
     assert.match(css, /\.library-cell select\s*\{[^}]*var\(--status-toread\)[^}]*white-space: nowrap;[^}]*text-overflow: clip/);
     for (const status of ['reading', 'done']) assert.match(css, new RegExp('select\\[data-status="'+status+'"\\][^}]*var\\(--status-'+status+'\\)'));
-    assert.match(css, /\.library-table thead th:nth-child\(6\)\s*\{ width: 140px/);
+    assert.match(html, /<th scope="col" class="w-\[140px\]">Статус<\/th>/);
   });
   test('mobile rows and cards have compact styles without affecting Dashboard selectors', () => {
     assert.match(css, /\.library-mobile-row\s*\{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);

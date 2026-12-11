@@ -370,12 +370,6 @@ textarea { resize: vertical; min-height: 110px; }
 .library-table th, .library-table td { padding: 6px; vertical-align: middle; text-align: left; border: 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .library-table th { font-weight: 600; }
 .library-table thead { background: var(--raised); color: var(--muted); }
-.library-table thead th:first-child { width: auto; }
-.library-table thead th:nth-child(2) { width: 11%; }
-.library-table thead th:nth-child(3) { width: 52px; }
-.library-table thead th:nth-child(4), .library-table thead th:nth-child(5) { width: 8%; }
-.library-table thead th:nth-child(6) { width: 140px; }
-.library-table thead th:last-child { width: 196px; }
 .library-row:hover, .library-row:focus-within { background: var(--raised); }
 .library-cell-content { min-width: 0; }
 .cell-title .library-cell-content { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; line-height: 1.4; }
@@ -393,15 +387,11 @@ textarea { resize: vertical; min-height: 110px; }
 .library-mobile-row[data-status="reading"] { border-left-color: var(--status-reading); }
 .library-mobile-row[data-status="done"] { border-left-color: var(--status-done); }
 .library-detail-panel { min-width: 0; margin-top: 18px; scroll-margin-top: 116px; }
-.library-mobile-rows { display: none; margin: 0; padding: 0; list-style: none; }
+.library-mobile-rows { margin: 0; padding: 0; list-style: none; }
 .library-mobile-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 12px; min-width: 0; border: 1px solid var(--line); border-left: 3px solid var(--status-toread); border-radius: var(--radius); background: var(--card); }
 .library-mobile-row .cell-title, .library-mobile-row .cell-authors, .library-mobile-row .cell-actions { grid-column: 1 / -1; }
 .library-mobile-row .library-cell { min-width: 0; overflow-wrap: anywhere; }
 .mobile-field-label { display: block; color: var(--muted); font-size: .8rem; margin-bottom: 4px; }
-@media (max-width: 1099px) {
-  .library-table { display: none; }
-  .library-mobile-rows { display: grid; gap: 12px; }
-}
 @media (max-width: 479px) {
   .library-detail-panel { scroll-margin-top: 176px; }
   .library-mobile-row .cell-status { grid-column: 1 / -1; }
