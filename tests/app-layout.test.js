@@ -201,8 +201,8 @@ function run() {
   });
   test('static layout styles specify narrow-screen stacking and wide-screen space, without overflow masking', () => {
     const shell = html.match(/class="app-shell ([^"]+)"/)[1].split(' ');
-    assert.ok(shell.includes('grid-cols-[248px_minmax(0,1fr)]'));
-    assert.ok(shell.includes('[@media(max-width:767px)]:grid-cols-[minmax(0,1fr)]'));
+    assert.ok(shell.includes('grid-cols-[minmax(0,1fr)]'));
+    assert.ok(shell.includes('lg:grid-cols-[248px_minmax(0,1fr)]'));
     assert.match(css, /\.page\s*\{[^}]*max-width:\s*none/);
     assert.match(css, /@media\s*\(min-width:\s*1280px\)[\s\S]*\.form\s*\{\s*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\)/);
     assert.doesNotMatch(css, /overflow-x:\s*hidden/);

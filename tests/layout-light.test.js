@@ -55,7 +55,7 @@ function run() {
   });
   test('workspace has no capped center column or fixed narrow form column', () => {
     assert.match(css, /\.page\s*\{[^}]*width:\s*100%[^}]*max-width:\s*none/);
-    assert.ok(html.match(/class="app-shell ([^"]+)"/)[1].split(' ').includes('grid-cols-[248px_minmax(0,1fr)]'));
+    assert.ok(html.match(/class="app-shell ([^"]+)"/)[1].split(' ').includes('lg:grid-cols-[248px_minmax(0,1fr)]'));
     assert.doesNotMatch(css, /max-width:\s*1480px|grid-template-columns:\s*312px/);
     assert.match(css, /\.library-workspace\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/);
   });

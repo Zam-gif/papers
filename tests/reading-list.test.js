@@ -220,8 +220,9 @@ function run() {
     assert.match(css, /@media \(min-width: 1024px\)\s*\{\s*\.reading-board\s*\{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
     assert.match(css, /@media \(min-width: 1280px\)\s*\{\s*\.reading-board\s*\{[^}]*repeat\(3, minmax\(0, 1fr\)\)/);
     const navigation = html.match(/class="app-navigation ([^"]+)"/)[1].split(' ');
-    assert.ok(navigation.includes('[@media(max-width:767px)]:flex'));
-    assert.ok(navigation.includes('[@media(max-width:767px)]:flex-wrap'));
+    assert.ok(navigation.includes('flex'));
+    assert.ok(navigation.includes('flex-wrap'));
+    assert.ok(navigation.includes('lg:grid'));
     assert.match(css, /\.reading-item button, \.reading-item select\s*\{[^}]*min-width: 44px; min-height: 44px/);
     for (const key of ['toread', 'reading', 'done']) assert.match(css, new RegExp('var\\(--status-'+key+'\\)'));
     assert.match(css, /:focus-visible\s*\{[^}]*outline:/); assert.doesNotMatch(css, /overflow-x:\s*hidden/);
