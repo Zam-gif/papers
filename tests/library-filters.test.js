@@ -297,8 +297,9 @@ function run() {
       assert.match(html, new RegExp(`for="filter-${type}"`)); assert.match(html, new RegExp(`<select id="filter-${type}"`));
     }
     assert.match(html, /id="reset-library-filters"[^>]*type="button">Сбросить фильтры и поиск/);
-    assert.match(css, /\.filter-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/);
-    assert.match(css, /@media\s*\(min-width:\s*640px\)[\s\S]*repeat\(3, minmax\(0, 1fr\)\)/);
+    const filterGrid = html.match(/class="filter-grid ([^"]+)"/)[1].split(' ');
+    for (const value of ['grid-cols-1', 'items-end', 'sm:grid-cols-2']) assert.ok(filterGrid.includes(value), value);
+    assert.doesNotMatch(css, /\.filter-grid\s*\{[^}]*grid-template-columns/);
     assert.match(css, /input,\s*select,\s*textarea\s*\{[^}]*min-height:\s*44px/);
   });
   return { passed: results.filter((r) => r.passed).length, total: results.length, results };

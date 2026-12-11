@@ -74,7 +74,7 @@ function run() {
     assert.equal(app.elements['clear-library-search'].closest('.library-search-field'), app.elements['library-search'].closest('.library-search-field'));
     const filters = app.elements['filter-status'].closest('.filter-grid'); assert.ok(filters);
     for (const id of ['filter-year', 'filter-category', 'library-sort']) assert.equal(app.elements[id].closest('.filter-grid'), filters);
-    assert.match(css, /\.filter-grid\s*\{[^}]*repeat\(4, minmax\(0, 1fr\)\)/);
+    assert.ok(html.match(/class="filter-grid ([^"]+)"/)[1].split(' ').includes('xl:grid-cols-[auto_auto_minmax(0,1fr)_minmax(0,1.25fr)]'));
   });
   test('form hint/submit and export action stay in their correct semantic groups', () => {
     const app = open(); const form = app.elements['paper-form'];

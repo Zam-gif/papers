@@ -204,14 +204,9 @@ select:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-co
 .library-filters { display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; gap: 12px; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
 .library-filters > .btn { justify-self: end; }
 .library-filters legend { max-width: 100%; padding: 0 4px; font-size: .9rem; font-weight: 600; overflow-wrap: anywhere; }
-.filter-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 .filter-grid select { max-width: 100%; }
 .sorting-field { margin: 0; }
 .sorting-field select { max-width: 100%; }
-@media (min-width: 640px) {
-  .filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .sorting-field { grid-column: 1 / -1; }
-}
 @media (min-width: 768px) {
   .form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .field-title { grid-column: 1 / -1; }
@@ -220,10 +215,6 @@ select:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-co
   .form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .field-title { grid-column: span 2; }
   .field-keywords { grid-column: span 2; }
-  .filter-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .sorting-field { grid-column: auto; }
-  .library-filters { grid-template-columns: minmax(0, 1fr) auto; }
-  .library-filters > .btn { max-width: 230px; }
 }
 .record-help { margin: 0; color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
 button:disabled { opacity: .55; cursor: default; }
