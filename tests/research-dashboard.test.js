@@ -382,9 +382,9 @@ function run() {
     assert.ok(text(app.elements['category-chart']).includes('<script>bad()</script>'));
   });
   test('static CSS defines responsive dashboard grids, wrapping, SVG sizing and 44px details controls', () => {
-    assert.match(css, /\.dashboard-metrics\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
-    assert.match(css, /@media \(min-width: 640px\)[\s\S]*\.dashboard-metrics\s*\{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
-    assert.match(css, /@media \(min-width: 1024px\)[\s\S]*\.dashboard-metrics\s*\{[^}]*repeat\(4, minmax\(0, 1fr\)\)/);
+    const metricsGrid = html.match(/class="dashboard-metrics ([^"]+)"/)[1].split(' ');
+    for (const value of ['grid-cols-2', 'lg:grid-cols-4']) assert.ok(metricsGrid.includes(value), value);
+    assert.doesNotMatch(css, /\.dashboard-metrics\s*\{[^}]*grid-template-columns/);
     const charts = html.match(/class="dashboard-charts ([^"]+)"/)[1].split(' ');
     for (const value of ['grid-cols-1', 'md:grid-cols-2', 'xl:grid-cols-3']) assert.ok(charts.includes(value), value);
     assert.match(css, /\.chart-data summary\s*\{[^}]*min-height: 44px/);

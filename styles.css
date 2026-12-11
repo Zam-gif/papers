@@ -431,12 +431,11 @@ textarea { resize: vertical; min-height: 110px; }
 /* Research Dashboard: производные показатели всей библиотеки. */
 #dashboard-heading, .paper-title { scroll-margin-top: 116px; }
 .dashboard-content { display: grid; gap: 16px; min-width: 0; }
-.dashboard-metrics { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; }
+.dashboard-metrics { display: grid; gap: 12px; margin: 0; }
 .metric-card { min-width: 0; border-top: 3px solid var(--accent); }
 .metric-toread { border-top-color: var(--status-toread); }
 .metric-reading { border-top-color: var(--status-reading); }
 .metric-done { border-top-color: var(--status-done); }
-.metric-card dt { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
 .metric-card dt span { min-width: 0; }
 .metric-icon { flex: 0 0 28px; width: 28px; height: 28px; padding: 4px; color: var(--accent); background: var(--raised); border-radius: 6px; }
 .metric-card dd { margin: 4px 0 0; font-size: 1.65rem; font-weight: 650; line-height: 1.2; }
@@ -492,12 +491,6 @@ textarea { resize: vertical; min-height: 110px; }
 #dashboard-navigation-message, #library-navigation-message { color: var(--muted-on-bg); margin-bottom: 12px; }
 #dashboard-navigation-message:empty, #library-navigation-message:empty { display: none; }
 .paper[data-navigation-target="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
-@media (min-width: 640px) {
-  .dashboard-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (min-width: 1024px) {
-  .dashboard-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
 @media (max-width: 479px) {
   #dashboard-heading, .paper-title { scroll-margin-top: 176px; }
   .recent-actions { width: 100%; }

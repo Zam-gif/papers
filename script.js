@@ -609,7 +609,7 @@ function renderDashboard() {
   ]) {
     const tile = dashboardElement('div', `card metric-card metric-${key}`);
     tile.dataset.metric = key;
-    const title = dashboardElement('dt');
+    const title = dashboardElement('dt', 'flex flex-col-reverse items-start gap-2 text-[.82rem] text-on-surface-variant wrap-break-word sm:flex-row sm:items-center sm:justify-between');
     title.append(dashboardElement('span', '', label), metricIcon(key));
     tile.append(title, dashboardElement('dd', '', value)); metrics.append(tile);
   }
