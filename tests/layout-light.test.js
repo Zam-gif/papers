@@ -98,7 +98,8 @@ function run() {
     assert.ok(html.match(/id="list" class="list ([^"]+)"/)[1].split(' ').includes('md:grid-cols-2'));
     assert.match(css, /\.form-footer\s*\{[^}]*flex-wrap:\s*wrap/);
     assert.match(css, /\.export-toolbar\s*\{[^}]*flex-wrap:\s*wrap/);
-    assert.match(css, /\.library-search-field\s*\{[^}]*minmax\(0, 1fr\) auto/);
+    assert.ok(html.match(/class="library-search-field ([^"]+)"/)[1].split(' ').includes('sm:grid-cols-[minmax(0,1fr)_auto]'));
+    assert.doesNotMatch(css, /\.library-search-field\s*\{/);
     assert.doesNotMatch(css, /overflow-x:\s*hidden/);
   });
   test('new grouping keeps drafts and saved records unchanged through shell navigation', () => {
