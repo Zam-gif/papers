@@ -50,14 +50,17 @@ function run() {
   test('secondary text outside white cards maintains 4.5:1 contrast on main background', () => {
     assert.ok(contrast(colors['muted-on-bg'] || colors.muted, colors.bg) >= 4.5,
       'Secondary text on #F4F6FA must have at least 4.5:1 contrast');
-    assert.match(css, /\.header \.eyebrow,\s*\.header \.lead\s*\{[^}]*color:\s*var\(--muted-on-bg\)/);
-    assert.match(css, /\.empty\s*\{[^}]*color:\s*var\(--muted-on-bg\)/);
+    assert.ok(contrast(themeColors['on-surface-variant'], colors.bg) >= 4.5);
+    assert.match(css, /#reading-view \.header \.eyebrow, #reading-view \.header \.lead\s*\{[^}]*color:\s*var\(--muted-on-bg\)/);
+    for (const id of ['empty', 'no-results']) {
+      assert.ok(open().elements[id].className.split(' ').includes('text-on-surface-variant'));
+    }
   });
   test('workspace has no capped center column or fixed narrow form column', () => {
-    assert.match(css, /\.page\s*\{[^}]*width:\s*100%[^}]*max-width:\s*none/);
-    assert.ok(html.match(/class="app-shell ([^"]+)"/)[1].split(' ').includes('grid-cols-[248px_minmax(0,1fr)]'));
+    assert.match(html, /class="page [^"]*\bw-full\b/);
+    assert.ok(html.match(/class="app-shell ([^"]+)"/)[1].split(' ').includes('lg:grid-cols-[248px_minmax(0,1fr)]'));
     assert.doesNotMatch(css, /max-width:\s*1480px|grid-template-columns:\s*312px/);
-    assert.match(css, /\.library-workspace\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/);
+    assert.match(html, /class="library-workspace [^"]*\bgrid-cols-1\b/);
   });
   test('form defines one mobile, two tablet and three desktop columns with wide title/keywords', () => {
     assert.match(css, /\.form\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/);
@@ -74,7 +77,9 @@ function run() {
     assert.equal(app.elements['clear-library-search'].closest('.library-search-field'), app.elements['library-search'].closest('.library-search-field'));
     const filters = app.elements['filter-status'].closest('.filter-grid'); assert.ok(filters);
     for (const id of ['filter-year', 'filter-category', 'library-sort']) assert.equal(app.elements[id].closest('.filter-grid'), filters);
-    assert.match(css, /\.filter-grid\s*\{[^}]*repeat\(4, minmax\(0, 1fr\)\)/);
+    for (const utility of ['grid-cols-1', 'sm:grid-cols-2', 'lg:grid-cols-4']) {
+      assert.ok(filters.className.split(' ').includes(utility));
+    }
   });
   test('form hint/submit and export action stay in their correct semantic groups', () => {
     const app = open(); const form = app.elements['paper-form'];
@@ -95,10 +100,10 @@ function run() {
     assert.equal(app.writes.length, 0);
   });
   test('responsive cards and controls have width limits without hiding page overflow', () => {
-    assert.match(css, /\.list\s*\{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
+    assert.ok(open().elements.list.className.split(' ').includes('md:grid-cols-2'));
     assert.match(css, /\.form-footer\s*\{[^}]*flex-wrap:\s*wrap/);
     assert.match(css, /\.export-toolbar\s*\{[^}]*flex-wrap:\s*wrap/);
-    assert.match(css, /\.library-search-field\s*\{[^}]*minmax\(0, 1fr\) auto/);
+    assert.match(html, /class="library-search-field [^"]*sm:grid-cols-\[minmax\(0,1fr\)_auto\]/);
     assert.doesNotMatch(css, /overflow-x:\s*hidden/);
   });
   test('new grouping keeps drafts and saved records unchanged through shell navigation', () => {

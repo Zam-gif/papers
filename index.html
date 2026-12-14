@@ -124,72 +124,72 @@
 </head>
 <body>
   <a class="skip-link" href="#main-content">К содержимому</a>
-  <div class="app-shell grid min-h-screen grid-cols-[248px_minmax(0,1fr)] [@media(max-width:767px)]:grid-cols-[minmax(0,1fr)]">
-    <aside class="app-sidebar sticky top-0 flex h-screen min-w-0 flex-col gap-7 self-start border-r border-primary bg-primary px-[18px] py-6 font-app text-on-primary [@media(max-width:767px)]:static [@media(max-width:767px)]:h-auto [@media(max-width:767px)]:border-r-0 [@media(max-width:767px)]:border-b [@media(max-width:767px)]:px-4 [@media(max-width:767px)]:py-2.5" aria-label="Рабочая среда исследователя">
-      <div class="sidebar-brand flex min-w-0 items-start gap-3 [@media(max-width:767px)]:hidden">
+  <div class="app-shell grid min-h-screen grid-cols-1 lg:grid-cols-[248px_minmax(0,1fr)]">
+    <aside class="app-sidebar flex min-w-0 flex-col gap-7 self-start border-b border-primary bg-primary px-4 py-2.5 font-app text-on-primary lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:border-r lg:border-b-0 lg:px-[18px] lg:py-6" aria-label="Рабочая среда исследователя">
+      <div class="sidebar-brand hidden min-w-0 items-start gap-3 lg:flex">
         <span class="brand-mark grid h-[38px] flex-[0_0_38px] place-items-center rounded-material-md border border-primary-container bg-primary-container text-[.85rem] font-bold text-on-primary-container" aria-hidden="true">RP</span>
         <div>
           <p class="sidebar-name m-0 text-[.95rem] leading-[1.35] font-[650]">Research Paper<br>Tracker</p>
           <p class="sidebar-caption mx-0 mt-1.5 mb-0 text-[.78rem] text-primary-container [overflow-wrap:anywhere]">Рабочая среда исследователя</p>
         </div>
       </div>
-      <nav class="app-navigation grid gap-2 [@media(max-width:767px)]:flex [@media(max-width:767px)]:flex-wrap" aria-label="Основная навигация">
-        <button id="nav-dashboard" class="nav-item flex min-h-[44px] w-full min-w-0 cursor-pointer items-center gap-3 rounded-material-sm border border-primary bg-primary px-3.5 py-3 text-left font-app text-[.9rem] leading-[inherit] font-normal text-on-primary [overflow-wrap:anywhere] aria-[current=page]:bg-primary-container aria-[current=page]:text-on-primary-container hover:bg-primary-container hover:text-on-primary-container focus-visible:outline-primary-container! [@media(max-width:767px)]:w-auto [@media(max-width:767px)]:flex-[1_1_140px]" type="button" aria-current="page" aria-controls="dashboard-view">
+      <nav class="app-navigation grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-1" aria-label="Основная навигация">
+        <button id="nav-dashboard" class="nav-item flex min-h-[44px] w-full min-w-0 cursor-pointer items-center gap-3 rounded-material-sm border border-primary bg-primary px-3.5 py-3 text-left font-app text-[.9rem] leading-[inherit] font-normal text-on-primary [overflow-wrap:anywhere] aria-[current=page]:bg-primary-container aria-[current=page]:text-on-primary-container hover:bg-primary-container hover:text-on-primary-container focus-visible:outline-primary-container! justify-center lg:justify-start" type="button" aria-current="page" aria-controls="dashboard-view">
           <svg class="nav-icon size-5 flex-[0_0_20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><path d="M3 3h7v7H3zM14 3h7v11h-7zM3 14h7v7H3zM14 18h7v3h-7z"/></svg>
           <span>Обзор</span>
         </button>
-        <button id="nav-library" class="nav-item flex min-h-[44px] w-full min-w-0 cursor-pointer items-center gap-3 rounded-material-sm border border-primary bg-primary px-3.5 py-3 text-left font-app text-[.9rem] leading-[inherit] font-normal text-on-primary [overflow-wrap:anywhere] aria-[current=page]:bg-primary-container aria-[current=page]:text-on-primary-container hover:bg-primary-container hover:text-on-primary-container focus-visible:outline-primary-container! [@media(max-width:767px)]:w-auto [@media(max-width:767px)]:flex-[1_1_140px]" type="button" aria-controls="library-view">
+        <button id="nav-library" class="nav-item flex min-h-[44px] w-full min-w-0 cursor-pointer items-center gap-3 rounded-material-sm border border-primary bg-primary px-3.5 py-3 text-left font-app text-[.9rem] leading-[inherit] font-normal text-on-primary [overflow-wrap:anywhere] aria-[current=page]:bg-primary-container aria-[current=page]:text-on-primary-container hover:bg-primary-container hover:text-on-primary-container focus-visible:outline-primary-container! justify-center lg:justify-start" type="button" aria-controls="library-view">
           <svg class="nav-icon size-5 flex-[0_0_20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><path d="M4 4h5v16H4zM10 4h5v16h-5zM16 5l4-1 3 15-4 1z"/></svg>
           <span>Библиотека</span>
         </button>
-        <button id="nav-reading" class="nav-item flex min-h-[44px] w-full min-w-0 cursor-pointer items-center gap-3 rounded-material-sm border border-primary bg-primary px-3.5 py-3 text-left font-app text-[.9rem] leading-[inherit] font-normal text-on-primary [overflow-wrap:anywhere] aria-[current=page]:bg-primary-container aria-[current=page]:text-on-primary-container hover:bg-primary-container hover:text-on-primary-container focus-visible:outline-primary-container! [@media(max-width:767px)]:w-auto [@media(max-width:767px)]:flex-[1_1_140px]" type="button" aria-controls="reading-view">
+        <button id="nav-reading" class="nav-item col-span-2 sm:col-span-1 flex min-h-[44px] w-full min-w-0 cursor-pointer items-center gap-3 rounded-material-sm border border-primary bg-primary px-3.5 py-3 text-left font-app text-[.9rem] leading-[inherit] font-normal text-on-primary [overflow-wrap:anywhere] aria-[current=page]:bg-primary-container aria-[current=page]:text-on-primary-container hover:bg-primary-container hover:text-on-primary-container focus-visible:outline-primary-container! justify-center lg:justify-start" type="button" aria-controls="reading-view">
           <svg class="nav-icon size-5 flex-[0_0_20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><path d="M3 4h7l2 2 2-2h7v16h-7l-2 1-2-1H3zM12 6v15M6 9h3M15 9h3M6 13h3M15 13h3"/></svg>
           <span>Список чтения</span>
         </button>
       </nav>
-      <p class="sidebar-note mx-0 mt-auto mb-0 border-t border-primary-container pt-[18px] text-[.8rem] [@media(max-width:767px)]:hidden">Личная библиотека<br><span class="mt-1.5 block leading-normal text-primary-container">Данные хранятся в этом браузере</span></p>
+      <p class="sidebar-note mx-0 mt-auto mb-0 border-t border-primary-container pt-[18px] text-[.8rem] hidden lg:block">Личная библиотека<br><span class="mt-1.5 block leading-normal text-primary-container">Данные хранятся в этом браузере</span></p>
     </aside>
     <div class="app-main min-w-0">
-      <header class="app-topbar sticky top-0 z-10 flex min-h-[76px] flex-wrap items-center justify-between gap-3 border-b border-outline-variant bg-surface px-6 py-3 font-app text-on-surface [@media(max-width:767px)]:p-4">
+      <header class="app-topbar z-10 flex sm:sticky sm:top-0 sm:min-h-[76px] flex-wrap items-center justify-between gap-3 border-b border-outline-variant bg-surface p-4 font-app text-on-surface md:px-6 md:py-3">
         <div class="min-w-0">
           <p class="app-name m-0 text-[1rem] font-[650] [overflow-wrap:anywhere]">Research Paper Tracker</p>
           <p class="topbar-caption mx-0 mt-1.5 mb-0 text-[.78rem] text-on-surface-variant [overflow-wrap:anywhere]">Публикации, чтение и научные записи</p>
         </div>
-        <button id="add-paper-shortcut" class="add-paper-shortcut inline-flex min-h-[44px] max-w-full cursor-pointer items-center justify-center gap-2 rounded-material-sm border-0 bg-primary px-5 py-2.5 font-app text-[1rem] leading-[inherit] font-semibold text-on-primary focus-visible:outline-offset-2! focus-visible:outline-primary! [@media(max-width:479px)]:w-full" type="button" aria-controls="paper-modal" aria-haspopup="dialog"><span aria-hidden="true">＋</span> Добавить статью</button>
+        <button id="add-paper-shortcut" class="add-paper-shortcut inline-flex min-h-[44px] max-w-full cursor-pointer items-center justify-center gap-2 rounded-material-sm border-0 bg-primary px-5 py-2.5 font-app text-[1rem] leading-[inherit] font-semibold text-on-primary focus-visible:outline-offset-2! focus-visible:outline-primary! w-full sm:w-auto" type="button" aria-controls="paper-modal" aria-haspopup="dialog"><span aria-hidden="true">＋</span> Добавить статью</button>
       </header>
-      <main id="main-content" class="page" tabindex="-1" aria-labelledby="dashboard-heading">
+      <main id="main-content" class="page w-full px-4 pt-5 pb-8 scroll-mt-4 sm:scroll-mt-[116px] md:px-6 md:pt-6 md:pb-10" tabindex="-1" aria-labelledby="dashboard-heading">
         <p id="app-message" class="app-message" role="status"></p>
         <section id="dashboard-view" class="app-view" aria-labelledby="dashboard-heading">
           <header class="header">
-            <p class="eyebrow">Исследовательская работа</p>
-            <h1 id="dashboard-heading" tabindex="-1">Обзор</h1>
-            <p class="lead">Ваша библиотека и прогресс чтения. Все показатели — по сохранённым публикациям.</p>
-            <p id="dashboard-navigation-message" class="record-help" role="status"></p>
+            <p class="eyebrow mx-0 mt-0 mb-1.5 text-xs font-semibold tracking-[.08em] text-on-surface-variant uppercase">Исследовательская работа</p>
+            <h1 id="dashboard-heading" class="mx-0 mt-0 mb-2 scroll-mt-4 sm:scroll-mt-[116px] text-[clamp(1.65rem,2.5vw,var(--text-headline-large))] leading-[1.2] tracking-[-.03em]" tabindex="-1">Обзор</h1>
+            <p class="lead mx-0 mt-0 mb-[18px] max-w-[64ch] text-[.95rem] text-on-surface-variant">Ваша библиотека и прогресс чтения. Все показатели — по сохранённым публикациям.</p>
+            <p id="dashboard-navigation-message" class="m-0 text-[.9rem] text-on-surface-variant [overflow-wrap:anywhere] mb-3 empty:hidden" role="status"></p>
           </header>
-          <p id="dashboard-error" class="card dashboard-error" role="alert" hidden></p>
-          <div id="dashboard-content" class="dashboard-content">
-            <dl id="dashboard-metrics" class="dashboard-metrics" aria-label="Показатели библиотеки"></dl>
-            <section class="card dashboard-progress" aria-labelledby="progress-heading">
-              <div class="progress-heading"><h2 id="progress-heading">Прогресс чтения</h2><p id="reading-percent" class="progress-percent"></p></div>
-              <progress id="reading-progress" max="100" value="0" aria-labelledby="progress-heading" aria-describedby="reading-progress-text"></progress>
-              <p id="reading-progress-text" class="record-help"></p>
+          <p id="dashboard-error" class="dashboard-error rounded-material-md border border-solid border-error bg-error-container p-4 text-on-error-container shadow-elevation-1 [overflow-wrap:anywhere]" role="alert" hidden></p>
+          <div id="dashboard-content" class="dashboard-content font-app grid min-w-0 gap-4">
+            <dl id="dashboard-metrics" class="dashboard-metrics m-0 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4" aria-label="Показатели библиотеки"></dl>
+            <section class="dashboard-progress rounded-material-md border border-solid border-outline-variant bg-surface-container-low text-on-surface shadow-elevation-1 px-4 py-3" aria-labelledby="progress-heading">
+              <div class="progress-heading flex items-center justify-between gap-4"><h2 id="progress-heading" class="m-0 text-[length:var(--text-title-medium)] [overflow-wrap:anywhere]">Прогресс чтения</h2><p id="reading-percent" class="progress-percent m-0 text-[1.4rem] font-[650] text-primary"></p></div>
+              <progress id="reading-progress" class="mx-0 mt-2 mb-1.5 block h-2 w-full appearance-none rounded-material-sm border-0 bg-outline-variant accent-primary [&::-moz-progress-bar]:rounded-material-sm [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:rounded-material-sm [&::-webkit-progress-bar]:bg-outline-variant [&::-webkit-progress-value]:rounded-material-sm [&::-webkit-progress-value]:bg-primary" max="100" value="0" aria-labelledby="progress-heading" aria-describedby="reading-progress-text"></progress>
+              <p id="reading-progress-text" class="record-help m-0 text-[.9rem] text-on-surface-variant [overflow-wrap:anywhere]"></p>
             </section>
-            <div class="dashboard-charts">
-              <figure class="card dashboard-chart"><figcaption><h2 id="status-chart-heading">Статусы чтения</h2></figcaption><div id="status-chart" class="chart-body"></div></figure>
-              <figure class="card dashboard-chart"><figcaption><h2 id="year-chart-heading">Публикации по годам</h2></figcaption><div id="year-chart" class="chart-body"></div></figure>
-              <figure class="card dashboard-chart"><figcaption><h2 id="category-chart-heading">Категории исследований</h2></figcaption><div id="category-chart" class="chart-body"></div></figure>
+            <div class="dashboard-charts grid min-w-0 grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3">
+              <figure class="dashboard-chart m-0 flex min-w-0 flex-col rounded-material-md border border-solid border-outline-variant bg-surface-container-low text-on-surface shadow-elevation-1 p-4"><figcaption><h2 id="status-chart-heading" class="m-0 text-[length:var(--text-title-medium)] [overflow-wrap:anywhere]">Статусы чтения</h2></figcaption><div id="status-chart" class="chart-body mt-3 grid min-w-0 content-start gap-2.5"></div></figure>
+              <figure class="dashboard-chart m-0 flex min-w-0 flex-col rounded-material-md border border-solid border-outline-variant bg-surface-container-low text-on-surface shadow-elevation-1 p-4"><figcaption><h2 id="year-chart-heading" class="m-0 text-[length:var(--text-title-medium)] [overflow-wrap:anywhere]">Публикации по годам</h2></figcaption><div id="year-chart" class="chart-body mt-3 grid min-w-0 content-start gap-2.5"></div></figure>
+              <figure class="dashboard-chart m-0 flex min-w-0 flex-col rounded-material-md border border-solid border-outline-variant bg-surface-container-low text-on-surface shadow-elevation-1 p-4"><figcaption><h2 id="category-chart-heading" class="m-0 text-[length:var(--text-title-medium)] [overflow-wrap:anywhere]">Категории исследований</h2></figcaption><div id="category-chart" class="chart-body mt-3 grid min-w-0 content-start gap-2.5"></div></figure>
             </div>
-            <section class="card dashboard-recent" aria-labelledby="recent-heading">
-              <div class="panel-heading"><h2 id="recent-heading">Последние публикации</h2><p>Пять последних добавленных источников.</p></div>
-              <p id="recent-empty" class="record-help">Пока нет публикаций. Добавьте первую статью.</p>
-              <ul id="recent-publications" class="recent-list"></ul>
+            <section class="dashboard-recent rounded-material-md border border-solid border-outline-variant bg-surface-container-low text-on-surface shadow-elevation-1 p-4" aria-labelledby="recent-heading">
+              <div class="panel-heading mb-3.5 flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1.5"><h2 id="recent-heading" class="mx-0 mt-0 mb-2 text-[1.05rem]">Последние публикации</h2><p class="m-0 text-[.85rem] text-on-surface-variant">Пять последних добавленных источников.</p></div>
+              <p id="recent-empty" class="record-help m-0 text-[.9rem] text-on-surface-variant [overflow-wrap:anywhere]">Пока нет публикаций. Добавьте первую статью.</p>
+              <ul id="recent-publications" class="recent-list m-0 list-none p-0"></ul>
             </section>
           </div>
         </section>
         <section id="reading-view" class="app-view" aria-labelledby="reading-heading" hidden>
           <header class="header">
-            <p class="eyebrow">Работа с источниками</p>
-            <h1 id="reading-heading" tabindex="-1">Список чтения</h1>
+            <p class="eyebrow text-xs">Работа с источниками</p>
+            <h1 id="reading-heading" class="scroll-mt-4 sm:scroll-mt-[116px]" tabindex="-1">Список чтения</h1>
             <p class="lead">Все публикации по этапам чтения. Поиск и фильтры библиотеки не ограничивают эту доску.</p>
           </header>
           <p id="reading-error" class="card dashboard-error" role="alert" hidden></p>
@@ -201,7 +201,7 @@
               <p class="record-help">Показатели рассчитаны по всей сохранённой библиотеке.</p>
             </section>
             <p id="reading-empty" class="empty" hidden>В библиотеке пока нет публикаций. Добавьте первую статью кнопкой в верхней панели.</p>
-            <div id="reading-board" class="reading-board">
+            <div id="reading-board" class="reading-board grid min-w-0 grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
               <section class="reading-column" data-status="toread" aria-labelledby="reading-toread-heading">
                 <header class="reading-column-header"><h2 id="reading-toread-heading">Прочитать</h2><span id="reading-count-toread" class="reading-count"></span></header>
                 <p id="reading-empty-toread" class="record-help">Пока нет статей со статусом «Прочитать».</p>
@@ -221,25 +221,25 @@
           </div>
         </section>
         <section id="library-view" class="app-view" aria-labelledby="library-heading" hidden>
-          <div id="library-browser">
+          <div id="library-browser" class="font-app text-on-surface">
           <header class="header">
-            <p class="eyebrow">Рабочая область</p>
-            <h1 id="library-heading" tabindex="-1">Библиотека</h1>
-            <p class="lead">Источники для вашей научной работы. От чтения — к собственным выводам.</p>
-            <p id="library-navigation-message" class="record-help" role="status"></p>
+            <p class="eyebrow mx-0 mt-0 mb-1.5 text-xs font-semibold tracking-[.08em] text-on-surface-variant uppercase">Рабочая область</p>
+            <h1 id="library-heading" class="mx-0 mt-0 mb-2 scroll-mt-4 sm:scroll-mt-[116px] text-[clamp(1.65rem,2.5vw,var(--text-headline-large))] leading-[1.2] tracking-[-.03em]" tabindex="-1">Библиотека</h1>
+            <p class="lead mx-0 mt-0 mb-[18px] max-w-[64ch] text-[.95rem] text-on-surface-variant">Источники для вашей научной работы. От чтения — к собственным выводам.</p>
+            <p id="library-navigation-message" class="m-0 text-[.9rem] text-on-surface-variant [overflow-wrap:anywhere] mb-3 empty:hidden" role="status"></p>
           </header>
-          <div class="library-workspace">
+          <div class="library-workspace grid min-w-0 grid-cols-1 items-start gap-4">
 
 
-    <section class="papers" aria-labelledby="publications-heading">
-      <div class="library-summary">
-        <p class="eyebrow">Статистика библиотеки</p>
-      <h2 id="counter" class="counter">Всего статей: 0</h2>
+    <section class="papers mt-0 min-w-0" aria-labelledby="publications-heading">
+      <div class="library-summary mb-3 rounded-material-md border border-solid border-outline-variant bg-surface-container-low text-on-surface shadow-elevation-1 px-[18px] py-3">
+        <p class="mx-0 mt-0 mb-1.5 text-xs font-semibold tracking-[.08em] text-on-surface-variant uppercase">Статистика библиотеки</p>
+      <h2 id="counter" class="counter m-0 text-[.95rem] leading-[1.8] font-medium [overflow-wrap:anywhere]">Всего статей: 0</h2>
       </div>
       <div class="card records-toolbar">
         <h3 class="toolbar-title">Поиск и отбор</h3>
-        <div class="search-grid">
-          <div class="library-search-field">
+        <div class="search-grid grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2">
+          <div class="library-search-field grid min-w-0 grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
         <label class="field" for="library-search">
           <span class="label">Поиск по библиотеке</span>
           <input id="library-search" type="search" autocomplete="off" placeholder="Название, DOI, автор, журнал или ключевое слово" aria-describedby="search-result">
@@ -251,9 +251,9 @@
           <input id="record-search" type="search" autocomplete="off" placeholder="Слово из вывода или цитаты" aria-describedby="search-result">
         </label>
         </div>
-        <fieldset class="library-filters">
+        <fieldset class="library-filters grid min-w-0 grid-cols-1 items-end gap-3 xl:grid-cols-[minmax(0,1fr)_auto]">
           <legend>Фильтры библиотеки</legend>
-          <div class="filter-grid">
+          <div class="filter-grid grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label class="field" for="filter-status">
               <span class="label">Статус чтения</span>
               <select id="filter-status" autocomplete="off" aria-describedby="search-result">
@@ -289,7 +289,7 @@
             </select>
           </label>
           </div>
-          <button id="reset-library-filters" class="btn btn-secondary" type="button">Сбросить фильтры и поиск</button>
+          <button id="reset-library-filters" class="btn btn-secondary sm:justify-self-end xl:max-w-[230px]" type="button">Сбросить фильтры и поиск</button>
         </fieldset>
         <p id="search-result" class="record-help" role="status"></p>
         <div class="export-toolbar">
@@ -297,36 +297,46 @@
         <p id="download-help" class="record-help">Пока нет сохранённых записей.</p>
         <p class="record-help">В файл попадут все сохранённые записи, независимо от поиска. Перед скачиванием сохраните изменения выводов.</p>
           </div>
-        <button id="download-records" class="btn" type="button" disabled>Скачать записи</button>
+        <button id="download-records" class="btn w-full sm:w-auto" type="button" disabled>Скачать записи</button>
         <p id="download-message" class="hint" role="alert"></p>
         </div>
       </div>
-      <h2 id="publications-heading" class="section-title">Публикации</h2>
+      <h2 id="publications-heading" class="section-title mx-0 mt-[18px] mb-2.5 text-[1.05rem]">Публикации</h2>
       <div class="library-view-switch" role="group" aria-label="Вид библиотеки">
         <button id="view-cards" class="btn btn-secondary" type="button" aria-label="Карточки — вид библиотеки" aria-pressed="true" aria-controls="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true" focusable="false"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Карточки</span></button>
         <button id="view-table" class="btn btn-secondary" type="button" aria-label="Таблица — вид библиотеки" aria-pressed="false" aria-controls="library-table-view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true" focusable="false"><path d="M3 4h18v16H3zM3 9h18M3 14h18M9 4v16"/></svg><span>Таблица</span></button>
       </div>
-      <p id="empty" class="empty">Список пуст — добавьте первую статью.</p>
-      <p id="no-results" class="empty" hidden>Статьи не найдены. Измените или сбросьте условия поиска и фильтры.</p>
-      <ul id="list" class="list"></ul>
+      <p id="empty" class="empty m-0 text-on-surface-variant [overflow-wrap:anywhere]">Список пуст — добавьте первую статью.</p>
+      <p id="no-results" class="empty m-0 text-on-surface-variant [overflow-wrap:anywhere]" hidden>Статьи не найдены. Измените или сбросьте условия поиска и фильтры.</p>
+      <ul id="list" class="list m-0 grid list-none grid-cols-1 items-start gap-2.5 p-0 md:grid-cols-2"></ul>
       <div id="library-table-view" hidden>
-        <table id="library-table" class="library-table">
-          <caption>Публикации научной библиотеки</caption>
-          <thead><tr><th scope="col">Название</th><th scope="col">Авторы</th><th scope="col">Год</th><th scope="col">Журнал</th><th scope="col">Категория</th><th scope="col">Статус</th><th scope="col">Действия</th></tr></thead>
+        <table id="library-table" class="library-table hidden w-full xl:table table-fixed border-collapse bg-surface-container-low text-[.85rem] text-on-surface">
+          <caption class="px-2.5 py-2 text-left font-semibold text-on-surface-variant">Публикации научной библиотеки</caption>
+          <thead class="bg-surface-container-high text-on-surface-variant">
+            <tr>
+              <th class="border-0 border-b border-solid border-outline-variant p-1.5 text-left align-middle font-semibold [overflow-wrap:anywhere] w-auto" scope="col">Название</th>
+              <th class="border-0 border-b border-solid border-outline-variant p-1.5 text-left align-middle font-semibold [overflow-wrap:anywhere] w-[11%]" scope="col">Авторы</th>
+              <th class="border-0 border-b border-solid border-outline-variant p-1.5 text-left align-middle font-semibold [overflow-wrap:anywhere] w-[52px]" scope="col">Год</th>
+              <th class="border-0 border-b border-solid border-outline-variant p-1.5 text-left align-middle font-semibold [overflow-wrap:anywhere] w-[8%]" scope="col">Журнал</th>
+              <th class="border-0 border-b border-solid border-outline-variant p-1.5 text-left align-middle font-semibold [overflow-wrap:anywhere] w-[8%]" scope="col">Категория</th>
+              <th class="border-0 border-b border-solid border-outline-variant p-1.5 text-left align-middle font-semibold [overflow-wrap:anywhere] w-[140px]" scope="col">Статус</th>
+              <th class="border-0 border-b border-solid border-outline-variant p-1.5 text-left align-middle font-semibold [overflow-wrap:anywhere] w-[196px]" scope="col">Действия</th>
+            </tr>
+          </thead>
           <tbody id="library-table-body"></tbody>
         </table>
-        <ul id="library-mobile-rows" class="library-mobile-rows" aria-label="Публикации — строки"></ul>
+        <ul id="library-mobile-rows" class="library-mobile-rows m-0 grid list-none gap-3 p-0 xl:hidden" aria-label="Публикации — строки"></ul>
       </div>
     </section>
           </div>
           </div>
-          <section id="library-detail-panel" class="library-detail-panel workspace-screen" aria-labelledby="workspace-title" hidden>
+          <section id="library-detail-panel" class="library-detail-panel workspace-screen scroll-mt-4 sm:scroll-mt-[116px]" aria-labelledby="workspace-title" hidden>
             <header class="workspace-toolbar">
               <button id="workspace-back" type="button" class="btn btn-secondary">← Назад в библиотеку</button>
-              <p id="library-detail-heading" class="eyebrow">Рабочее пространство статьи</p>
+              <p id="library-detail-heading" class="eyebrow text-xs">Рабочее пространство статьи</p>
               <p id="workspace-navigation-message" class="record-help" role="status"></p>
             </header>
-            <ul id="library-detail-content" class="list"></ul>
+            <ul id="library-detail-content" class="list m-0 grid list-none grid-cols-1 items-start gap-2.5 p-0"></ul>
           </section>
         </section>
       </main>
@@ -341,7 +351,7 @@
       </header>
       <div id="paper-modal-body" hidden>
 <form id="paper-form" class="form paper-modal-form" novalidate>
-      <div id="paper-modal-fields" class="paper-modal-fields">
+      <div id="paper-modal-fields" class="paper-modal-fields grid-cols-1 px-3.5 py-2.5 sm:grid-cols-2 sm:px-[18px] sm:py-3">
       <label class="field field-title">
         <span class="label">Название статьи</span>
         <input id="title" type="text" autocomplete="off" placeholder="Deep learning" required aria-describedby="hint">
@@ -382,7 +392,7 @@
       <div class="form-footer">
         <p class="record-help">Обязательно только название статьи.</p>
         <p id="hint" class="hint" role="alert"></p>
-        <div class="edit-actions"><button id="paper-modal-save" type="submit" class="btn">Сохранить</button><button id="paper-modal-cancel" type="button" class="btn btn-secondary">Отмена</button></div>
+        <div class="edit-actions grid grid-cols-2 sm:flex"><button id="paper-modal-save" type="submit" class="btn">Сохранить</button><button id="paper-modal-cancel" type="button" class="btn btn-secondary">Отмена</button></div>
       </div>
     </form>
       </div>

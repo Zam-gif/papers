@@ -289,16 +289,18 @@ function run() {
     app.faults.cancel = false; reset(app); assert.equal(item.hidden, false); assert.equal(note.value, 'Черновик вывода');
     assert.equal(app.state()[0].journal, 'Nature'); assert.equal(app.state()[0].status, 'done');
   });
-  test('HTML contains separate labelled filters and reset; CSS uses mobile column and desktop grid', () => {
+  test('HTML contains separate labelled filters, reset, and responsive grid classes', () => {
     const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
     const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
-    assert.match(html, /<fieldset class="library-filters">/);
+    assert.match(html, /<fieldset class="library-filters [^"]+">/);
     for (const type of ['status', 'year', 'category']) {
       assert.match(html, new RegExp(`for="filter-${type}"`)); assert.match(html, new RegExp(`<select id="filter-${type}"`));
     }
     assert.match(html, /id="reset-library-filters"[^>]*type="button">Сбросить фильтры и поиск/);
-    assert.match(css, /\.filter-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/);
-    assert.match(css, /@media\s*\(min-width:\s*640px\)[\s\S]*repeat\(3, minmax\(0, 1fr\)\)/);
+    const filters = html.match(/class="filter-grid ([^"]+)"/)[1].split(' ');
+    for (const utility of ['grid-cols-1', 'sm:grid-cols-2', 'lg:grid-cols-4']) {
+      assert.ok(filters.includes(utility));
+    }
     assert.match(css, /input,\s*select,\s*textarea\s*\{[^}]*min-height:\s*44px/);
   });
   return { passed: results.filter((r) => r.passed).length, total: results.length, results };

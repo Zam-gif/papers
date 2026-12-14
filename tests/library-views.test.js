@@ -164,8 +164,16 @@ function run() {
     assert.equal(ids(a).length, 5); assert.equal(note.value, 'Черновик'); assert.ok(a.elements['filter-year'].children.some(o => o.value === '2024')); assert.equal(a.elements['library-table-body'].children[0].querySelector('.cell-title').querySelector('.library-cell-content').textContent, 'Новое');
   });
   test('mobile has semantic labelled rows and only one projection displayed per media rule', () => {
-    assert.match(css, /\.library-mobile-rows\s*\{[^}]*display: none/); assert.match(css, /@media \(max-width: 1099px\)[\s\S]*\.library-table\s*\{ display: none/);
-    assert.match(css, /\.library-table\s*\{[^}]*table-layout: fixed/); assert.match(css, /\.library-cell select, \.library-cell button\s*\{[^}]*min-height: 44px/);
+    const a = app();
+    const mobile = a.elements['library-mobile-rows'].className.split(' ');
+    const table = a.elements['library-table'].className.split(' ');
+    assert.ok(mobile.includes('grid') && mobile.includes('xl:hidden'));
+    assert.ok(table.includes('table-fixed') && table.includes('hidden') && table.includes('xl:table'));
+    for (const source of ['tableRows', 'mobileRows']) {
+      const first = a.eval(`${source}.values().next().value`);
+      assert.ok(first.select.className.split(' ').includes('min-h-[44px]'));
+      for (const button of Object.values(first.actions)) assert.ok(button.className.split(' ').includes('min-h-[44px]'));
+    }
     assert.doesNotMatch(css, /overflow-x:\s*hidden/);
   });
   for (const sort of Object.keys(expected)) test(`table ties remain stable for ${sort}, missing year always last`, () => {

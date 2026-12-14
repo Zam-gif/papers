@@ -201,10 +201,9 @@ function run() {
   });
   test('static layout styles specify narrow-screen stacking and wide-screen space, without overflow masking', () => {
     const shell = html.match(/class="app-shell ([^"]+)"/)[1].split(' ');
-    assert.ok(shell.includes('grid-cols-[248px_minmax(0,1fr)]'));
-    assert.ok(shell.includes('[@media(max-width:767px)]:grid-cols-[minmax(0,1fr)]'));
-    assert.match(css, /\.page\s*\{[^}]*max-width:\s*none/);
-    assert.match(css, /@media\s*\(min-width:\s*1280px\)[\s\S]*\.form\s*\{\s*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\)/);
+    assert.ok(shell.includes('lg:grid-cols-[248px_minmax(0,1fr)]'));
+    assert.ok(shell.includes('grid-cols-1'));
+    assert.match(html, /class="page [^"]*\bw-full\b/);
     assert.doesNotMatch(css, /overflow-x:\s*hidden/);
   });
   test('controls keep their 44px minimum, visible focus, skip-link and scroll offset for topbar', () => {
@@ -216,7 +215,7 @@ function run() {
     assert.match(css, /input,\s*select,\s*textarea\s*\{[^}]*min-height:\s*44px/);
     assert.match(css, /\.skip-link\s*\{[^}]*min-height:\s*44px/);
     assert.match(css, /:focus-visible\s*\{[^}]*outline:/); assert.match(css, /\.skip-link:focus/);
-    assert.match(css, /#paper-form\s*\{\s*scroll-margin-top:/);
+    assert.match(html, /class="page [^"]*sm:scroll-mt-\[116px\]/);
   });
   test('declared light palette provides text and focus contrast; not a rendered/browser measurement', () => {
     const colors = Object.fromEntries([...css.matchAll(/--([\w-]+):\s*(#[\da-f]{6})/gi)].map((match) => [match[1], match[2]]));

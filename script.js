@@ -338,7 +338,7 @@ function libraryActionIcon(action) {
     notes: 'M6 3h14v18H6zM3 7h5M3 12h5M3 17h5M11 8h5M11 12h5M11 16h3',
     delete: 'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7',
   };
-  const icon = chartSvg('svg', { viewBox: '0 0 24 24', class: 'library-action-icon', fill: 'none', stroke: 'currentColor',
+  const icon = chartSvg('svg', { viewBox: '0 0 24 24', class: 'library-action-icon pointer-events-none size-5', fill: 'none', stroke: 'currentColor',
     'stroke-width': 1.7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' });
   icon.append(chartSvg('path', { d: paths[action] }));
   return icon;
@@ -350,23 +350,38 @@ function compactAuthors(value) {
   return authors.length > 2 ? `${authors.slice(0, 2).join('; ')} et al.` : value.trim();
 }
 
+const LIBRARY_CELL_STYLES = {
+  title: 'line-clamp-3 leading-[1.4]',
+  authors: 'line-clamp-2 leading-[1.4]',
+  journal: 'line-clamp-2 leading-[1.4]',
+  category: 'line-clamp-2 leading-[1.4]',
+  actions: 'flex flex-wrap gap-0.5',
+};
+
 function createLibraryRow(id, mobile) {
-  const row = dashboardElement(mobile ? 'li' : 'tr', mobile ? 'library-mobile-row' : 'library-row');
+  const row = dashboardElement(mobile ? 'li' : 'tr', mobile
+    ? 'library-mobile-row grid min-w-0 grid-cols-2 gap-x-3 gap-y-2 rounded-material-md border border-l-[3px] border-solid border-outline-variant border-l-on-secondary-container bg-surface-container-low p-3 text-on-surface data-[status=reading]:border-l-on-reading-container data-[status=done]:border-l-on-tertiary-container'
+    : 'library-row hover:bg-surface-container-high focus-within:bg-surface-container-high');
   row.dataset.id = id;
   const cells = {};
   for (const [key, label] of [['title', 'Название'], ['authors', 'Авторы'], ['year', 'Год'], ['journal', 'Журнал'], ['category', 'Категория'], ['status', 'Статус'], ['actions', 'Действия']]) {
-    const cell = dashboardElement(mobile ? 'div' : key === 'title' ? 'th' : 'td', `library-cell cell-${key}`);
+    const cellLayout = mobile
+      ? 'min-w-0 [overflow-wrap:anywhere] [&.cell-title]:col-span-full [&.cell-authors]:col-span-full [&.cell-actions]:col-span-full max-sm:[&.cell-status]:col-span-full'
+      : 'border-0 border-b border-solid border-outline-variant p-1.5 text-left align-middle [overflow-wrap:anywhere] [&.cell-title]:font-semibold';
+    const cell = dashboardElement(mobile ? 'div' : key === 'title' ? 'th' : 'td', `library-cell cell-${key} ${cellLayout}`);
     if (!mobile && key === 'title') cell.setAttribute('scope', 'row');
-    if (mobile) cell.append(dashboardElement('span', 'mobile-field-label', label));
-    const content = dashboardElement('div', 'library-cell-content'); cell.append(content); cells[key] = content;
+    if (mobile) cell.append(dashboardElement('span', 'mobile-field-label mb-1 block text-[.8rem] text-on-surface-variant', label));
+    const content = dashboardElement('div', `library-cell-content min-w-0 ${LIBRARY_CELL_STYLES[key] ?? ''}`);
+    cell.append(content); cells[key] = content;
     row.append(cell);
   }
   const select = renderStatusSelect(papers.find(p => p.id === id)).querySelector('select');
   select.addEventListener('change', () => changePaperStatus({ target: select }));
+  select.className = 'min-h-[44px] min-w-[44px]! max-w-full rounded-material-sm! border-outline! border-l-[3px]! border-l-on-secondary-container! bg-secondary-container! px-[5px]! py-2! text-[.85rem]! font-medium! whitespace-nowrap text-clip text-on-secondary-container! focus:outline-primary! data-[status=reading]:border-l-on-reading-container! data-[status=reading]:bg-reading-container! data-[status=reading]:text-on-reading-container! data-[status=done]:border-l-on-tertiary-container! data-[status=done]:bg-tertiary-container! data-[status=done]:text-on-tertiary-container!';
   cells.status.append(select);
   const actions = {};
   for (const [key, label] of Object.entries(LIBRARY_ACTION_LABELS)) {
-    const button = dashboardElement('button', `${key === 'delete' ? 'btn-delete' : 'btn btn-secondary'} library-icon-button`);
+    const button = dashboardElement('button', `${key === 'delete' ? 'btn-delete' : 'btn btn-secondary'} library-icon-button inline-flex! size-11 min-h-[44px] min-w-[44px] max-w-full flex-[0_0_44px] items-center justify-center rounded-material-sm! border-0! bg-transparent! p-2.5! text-on-surface-variant! hover:bg-primary-container! hover:text-on-primary-container! focus-visible:outline-primary! data-[action=delete]:hover:bg-error-container! data-[action=delete]:hover:text-on-error-container!`);
     button.append(libraryActionIcon(key));
     button.setAttribute('title', label);
     button.type = 'button'; button.dataset.action = key;
@@ -479,10 +494,10 @@ function chartSvg(tag, attributes = {}, text) {
 }
 
 function chartTable(rows, label) {
-  const details = dashboardElement('details', 'chart-data');
-  details.append(dashboardElement('summary', '', 'Все значения'));
-  const table = dashboardElement('table', 'chart-table');
-  table.append(dashboardElement('caption', '', label));
+  const details = dashboardElement('details', 'chart-data group');
+  details.append(dashboardElement('summary', "flex min-h-[44px] cursor-pointer items-center text-[.9rem] text-primary before:mr-2 before:content-['＋'] focus-visible:outline-primary! group-open:before:content-['−']", 'Все значения'));
+  const table = dashboardElement('table', 'chart-table w-full table-fixed border-collapse text-[.85rem] [&_:is(th,td)]:border-0 [&_:is(th,td)]:border-b [&_:is(th,td)]:border-solid [&_:is(th,td)]:border-outline-variant [&_:is(th,td)]:px-1 [&_:is(th,td)]:py-2 [&_:is(th,td)]:text-left [&_:is(th,td)]:font-normal [&_:is(th,td)]:[overflow-wrap:anywhere] [&_:is(th,td):last-child]:w-[30%] [&_:is(th,td):last-child]:text-right');
+  table.append(dashboardElement('caption', 'px-0 py-2 text-left text-on-surface-variant', label));
   const head = dashboardElement('thead');
   const headings = dashboardElement('tr');
   for (const title of ['Группа', 'Статей']) {
@@ -499,30 +514,36 @@ function chartTable(rows, label) {
   return details;
 }
 
+const DASHBOARD_STATUS_STYLES = {
+  toread: { stroke: 'stroke-on-secondary-container', border: 'border-on-secondary-container', top: 'border-t-on-secondary-container', chip: 'bg-secondary-container text-on-secondary-container' },
+  reading: { stroke: 'stroke-on-reading-container', border: 'border-on-reading-container', top: 'border-t-on-reading-container', chip: 'bg-reading-container text-on-reading-container' },
+  done: { stroke: 'stroke-on-tertiary-container', border: 'border-on-tertiary-container', top: 'border-t-on-tertiary-container', chip: 'bg-tertiary-container text-on-tertiary-container' },
+};
+
 function renderStatusChart(summary) {
   const host = document.getElementById('status-chart');
-  const svg = chartSvg('svg', { viewBox: '0 0 160 160', class: 'status-donut', 'aria-hidden': 'true', focusable: 'false' });
+  const svg = chartSvg('svg', { viewBox: '0 0 160 160', class: 'status-donut mx-auto my-0 block h-auto w-[140px] max-w-full', 'aria-hidden': 'true', focusable: 'false' });
   const circumference = 2 * Math.PI * 56;
-  svg.append(chartSvg('circle', { cx: 80, cy: 80, r: 56, class: 'donut-track' }));
+  svg.append(chartSvg('circle', { cx: 80, cy: 80, r: 56, class: 'donut-track fill-none stroke-outline-variant stroke-[20]' }));
   let offset = 0;
-  const legend = dashboardElement('ul', 'chart-legend');
+  const legend = dashboardElement('ul', 'chart-legend m-0 grid list-none gap-2.5 p-0');
   for (const [key, label] of Object.entries(STATUSES)) {
     const count = summary.statuses[key];
     if (count) {
       const length = count / summary.total * circumference;
-      svg.append(chartSvg('circle', { cx: 80, cy: 80, r: 56, class: `donut-segment chart-${key}`,
+      svg.append(chartSvg('circle', { cx: 80, cy: 80, r: 56, class: `donut-segment chart-${key} fill-none stroke-[20] ${DASHBOARD_STATUS_STYLES[key].stroke}`,
         'stroke-dasharray': `${length} ${circumference - length}`, 'stroke-dashoffset': -offset,
         transform: 'rotate(-90 80 80)' }));
       offset += length;
     }
-    const row = dashboardElement('li', `legend-${key}`);
+    const row = dashboardElement('li', `legend-${key} flex flex-wrap justify-between gap-x-3 gap-y-1.5 border-0 border-l-4 border-solid pl-2.5 text-[.85rem] ${DASHBOARD_STATUS_STYLES[key].border}`);
     const percent = summary.total ? Math.round(count / summary.total * 100) : 0;
     row.append(dashboardElement('span', '', label), dashboardElement('strong', '', `${count} · ${percent}%`));
     legend.append(row);
   }
-  svg.append(chartSvg('text', { x: 80, y: 87, 'text-anchor': 'middle', class: 'donut-total' }, summary.total));
+  svg.append(chartSvg('text', { x: 80, y: 87, 'text-anchor': 'middle', class: 'donut-total fill-on-surface font-app text-[26px] font-[650]' }, summary.total));
   host.replaceChildren(svg, legend);
-  if (!summary.total) host.append(dashboardElement('p', 'record-help', 'Пока нет публикаций.'));
+  if (!summary.total) host.append(dashboardElement('p', 'record-help m-0 text-[.9rem] text-on-surface-variant [overflow-wrap:anywhere]', 'Пока нет публикаций.'));
 }
 
 function renderYearChart(summary) {
@@ -530,45 +551,38 @@ function renderYearChart(summary) {
   const all = [...summary.years];
   if (summary.missingYear) all.push({ label: 'Год не указан', count: summary.missingYear });
   host.replaceChildren();
-  if (!summary.total) { host.append(dashboardElement('p', 'record-help', 'Пока нет публикаций.')); return; }
+  if (!summary.total) { host.append(dashboardElement('p', 'record-help m-0 text-[.9rem] text-on-surface-variant [overflow-wrap:anywhere]', 'Пока нет публикаций.')); return; }
   const shown = summary.years.slice(-12);
-  if (summary.years.length > 12) host.append(dashboardElement('p', 'record-help', 'На диаграмме — последние 12 годов. Полные данные в таблице.'));
+  if (summary.years.length > 12) host.append(dashboardElement('p', 'record-help m-0 text-[.9rem] text-on-surface-variant [overflow-wrap:anywhere]', 'На диаграмме — последние 12 годов. Полные данные в таблице.'));
   if (summary.missingYear) shown.push({ label: 'Без года', count: summary.missingYear });
-  const width = Math.max(300, shown.length * 46);
-  const svg = chartSvg('svg', { viewBox: `0 0 ${width} 165`, class: 'year-bars', 'aria-hidden': 'true', focusable: 'false' });
-  const max = Math.max(...shown.map((row) => row.count));
-  const slot = width / shown.length;
-  shown.forEach((row, index) => {
-    const height = row.count / max * 90;
-    const x = slot * (index + .5);
-    svg.append(chartSvg('rect', { x: x - slot * .29, y: 125 - height, width: slot * .58, height, rx: 3, class: 'chart-bar' }),
-      chartSvg('text', { x, y: 115 - height, 'text-anchor': 'middle', class: 'bar-number' }, row.count),
-      chartSvg('text', { x, y: 150, 'text-anchor': 'middle', class: 'bar-label' }, row.label));
-  });
-  host.append(svg, chartTable(all, 'Публикации по всем годам'));
+  host.append(renderHorizontalBars(shown, 'year-bars', 'year-bar-label'), chartTable(all, 'Публикации по всем годам'));
 }
 
 function renderCategoryChart(summary) {
   const host = document.getElementById('category-chart');
   host.replaceChildren();
-  if (!summary.total) { host.append(dashboardElement('p', 'record-help', 'Пока нет публикаций.')); return; }
+  if (!summary.total) { host.append(dashboardElement('p', 'record-help m-0 text-[.9rem] text-on-surface-variant [overflow-wrap:anywhere]', 'Пока нет публикаций.')); return; }
   const rows = summary.categories.slice(0, 8);
   if (summary.categories.length > 8) {
     rows.push({ label: 'Другие (остальные категории)', count: summary.categories.slice(8).reduce((sum, row) => sum + row.count, 0) });
-    host.append(dashboardElement('p', 'record-help', 'Восемь крупнейших групп и сумма остальных. Полные данные в таблице.'));
+    host.append(dashboardElement('p', 'record-help m-0 text-[.9rem] text-on-surface-variant [overflow-wrap:anywhere]', 'Восемь крупнейших групп и сумма остальных. Полные данные в таблице.'));
   }
-  const list = dashboardElement('ul', 'category-bars');
+  host.append(renderHorizontalBars(rows, 'category-bars', 'category-bar-label'), chartTable(summary.categories, 'Публикации по всем категориям'));
+}
+
+function renderHorizontalBars(rows, listClass, labelClass) {
+  const list = dashboardElement('ul', `${listClass} m-0 grid list-none gap-2.5 p-0`);
   const max = Math.max(...rows.map((row) => row.count));
   for (const row of rows) {
-    const item = dashboardElement('li');
-    const label = dashboardElement('div', 'category-bar-label');
-    label.append(dashboardElement('span', '', row.label), dashboardElement('strong', '', row.count));
-    const svg = chartSvg('svg', { viewBox: '0 0 100 6', preserveAspectRatio: 'none', 'aria-hidden': 'true', focusable: 'false' });
-    svg.append(chartSvg('rect', { width: 100, height: 6, rx: 3, class: 'chart-track' }),
-      chartSvg('rect', { width: row.count / max * 100, height: 6, rx: 3, class: 'chart-bar' }));
+    const item = dashboardElement('li', 'min-w-0');
+    const label = dashboardElement('div', `${labelClass} mb-[5px] flex items-baseline justify-between gap-3 text-[.85rem]`);
+    label.append(dashboardElement('span', 'min-w-0 [overflow-wrap:anywhere]', row.label), dashboardElement('strong', '', row.count));
+    const svg = chartSvg('svg', { viewBox: '0 0 100 6', class: 'block h-1.5 w-full', preserveAspectRatio: 'none', 'aria-hidden': 'true', focusable: 'false' });
+    svg.append(chartSvg('rect', { width: 100, height: 6, rx: 3, class: 'chart-track fill-outline-variant' }),
+      chartSvg('rect', { width: row.count / max * 100, height: 6, rx: 3, class: 'chart-bar fill-primary' }));
     item.append(label, svg); list.append(item);
   }
-  host.append(list, chartTable(summary.categories, 'Публикации по всем категориям'));
+  return list;
 }
 
 function metricIcon(key) {
@@ -582,7 +596,7 @@ function metricIcon(key) {
     quotes: 'M4 6h6v7H6l-2 5v-5zM14 6h6v7h-4l-2 5v-5z',
     progress: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   };
-  const svg = chartSvg('svg', { viewBox: '0 0 24 24', class: 'metric-icon', fill: 'none',
+  const svg = chartSvg('svg', { viewBox: '0 0 24 24', class: 'metric-icon size-7 flex-[0_0_28px] rounded-material-sm bg-primary-container p-1 text-on-primary-container', fill: 'none',
     stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
     'aria-hidden': 'true', focusable: 'false' });
   svg.append(chartSvg('path', { d: paths[key] }));
@@ -607,11 +621,12 @@ function renderDashboard() {
     ['categories', 'Научные категории', summary.categoryCount], ['notes', 'Сохранённые заметки', summary.notes],
     ['quotes', 'Сохранённые цитаты', summary.quotes], ['progress', 'Прогресс чтения', `${summary.progress}%`],
   ]) {
-    const tile = dashboardElement('div', `card metric-card metric-${key}`);
+    const border = DASHBOARD_STATUS_STYLES[key]?.top ?? 'border-t-primary';
+    const tile = dashboardElement('div', `metric-card metric-${key} min-w-0 rounded-material-md border border-solid border-outline-variant bg-surface-container-low text-on-surface shadow-elevation-1 border-t-[3px] p-4 ${border}`);
     tile.dataset.metric = key;
-    const title = dashboardElement('dt');
-    title.append(dashboardElement('span', '', label), metricIcon(key));
-    tile.append(title, dashboardElement('dd', '', value)); metrics.append(tile);
+    const title = dashboardElement('dt', 'flex items-center justify-between gap-2 text-[.82rem] text-on-surface-variant [overflow-wrap:anywhere]');
+    title.append(dashboardElement('span', 'min-w-0', label), metricIcon(key));
+    tile.append(title, dashboardElement('dd', 'mx-0 mt-1 mb-0 text-[1.65rem] leading-[1.2] font-[650]', value)); metrics.append(tile);
   }
   document.getElementById('reading-percent').textContent = `${summary.progress}%`;
   document.getElementById('reading-progress').value = summary.progress;
@@ -621,17 +636,17 @@ function renderDashboard() {
   recent.replaceChildren();
   document.getElementById('recent-empty').hidden = summary.total > 0;
   for (const paper of summary.recent) {
-    const item = dashboardElement('li', 'recent-paper'); item.dataset.id = paper.id;
-    const body = dashboardElement('div', 'recent-description');
-    body.append(dashboardElement('h3', '', paper.title));
-    if (paper.authors) body.append(dashboardElement('p', 'paper-meta', paper.authors));
-    body.append(dashboardElement('p', 'paper-meta', `${paper.year ?? 'Год не указан'} · ${paper.journal || 'Журнал не указан'}`));
-    body.append(dashboardElement('p', 'paper-meta', `Добавлено: ${formatDate(paper.addedAt)}`));
-    const status = dashboardElement('span', 'recent-status', STATUSES[paper.status]); status.dataset.status = paper.status;
-    const button = dashboardElement('button', 'btn btn-secondary', 'Показать в библиотеке'); button.type = 'button';
+    const item = dashboardElement('li', 'recent-paper flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-3 border-0 border-t border-solid border-outline-variant px-0 py-4'); item.dataset.id = paper.id;
+    const body = dashboardElement('div', 'recent-description min-w-0 flex-[1_1_280px]');
+    body.append(dashboardElement('h3', 'mx-0 mt-0 mb-1.5 text-[length:var(--text-title-medium)] [overflow-wrap:anywhere]', paper.title));
+    if (paper.authors) body.append(dashboardElement('p', 'paper-meta m-0 text-[.9rem] text-on-surface-variant [overflow-wrap:anywhere]', paper.authors));
+    body.append(dashboardElement('p', 'paper-meta m-0 text-[.9rem] text-on-surface-variant [overflow-wrap:anywhere]', `${paper.year ?? 'Год не указан'} · ${paper.journal || 'Журнал не указан'}`));
+    body.append(dashboardElement('p', 'paper-meta m-0 text-[.9rem] text-on-surface-variant [overflow-wrap:anywhere]', `Добавлено: ${formatDate(paper.addedAt)}`));
+    const status = dashboardElement('span', `recent-status border-0 border-l-4 border-solid pl-2.5 text-[.85rem] ${DASHBOARD_STATUS_STYLES[paper.status].border} ${DASHBOARD_STATUS_STYLES[paper.status].chip}`, STATUSES[paper.status]); status.dataset.status = paper.status;
+    const button = dashboardElement('button', 'btn btn-secondary max-w-full [overflow-wrap:anywhere] max-sm:w-full', 'Показать в библиотеке'); button.type = 'button';
     button.setAttribute('aria-label', `Показать в библиотеке: ${paper.title}`);
     button.addEventListener('click', () => showPaperInLibrary(paper.id));
-    const actions = dashboardElement('div', 'recent-actions'); actions.append(status, button);
+    const actions = dashboardElement('div', 'recent-actions flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2.5 max-sm:w-full'); actions.append(status, button);
     item.append(body, actions); recent.append(item);
   }
 }
@@ -1264,12 +1279,13 @@ function clearHint() {
 
 function renderStatusSelect(paper) {
   const label = document.createElement('label');
-  label.className = 'paper-status';
+  label.className = 'paper-status min-w-0 max-w-full';
 
   const text = document.createElement('span');
   text.textContent = 'Статус';
 
   const select = document.createElement('select');
+  select.className = 'min-w-[44px]! max-w-full';
   select.dataset.id = paper.id;
   Object.entries(STATUSES).forEach(([value, name]) => {
     select.add(new Option(name, value, false, value === paper.status));
@@ -1291,16 +1307,17 @@ function renderDeleteButton(paper) {
 
 function renderBibliography(paper, workspace = false) {
   const bibliography = document.createElement('div');
-  bibliography.className = 'paper-bibliography';
+  bibliography.className = 'paper-bibliography min-w-0';
   const title = document.createElement(workspace ? 'h1' : 'h3');
-  title.className = 'paper-title';
+  title.className = 'paper-title mx-0 mt-0 mb-1.5 scroll-mt-4 sm:scroll-mt-[116px] text-[length:var(--text-title-medium)] leading-[1.4] [overflow-wrap:anywhere]';
   title.textContent = paper.title;
   if (workspace) { title.id = 'workspace-title'; title.setAttribute('tabindex', '-1'); }
 
   const doi = document.createElement('p');
-  doi.className = 'paper-doi';
+  doi.className = 'paper-doi m-0 text-[.9rem] text-on-surface-variant [overflow-wrap:anywhere]';
   if (paper.doi) {
     const link = document.createElement('a');
+    link.className = 'inline-flex min-h-[44px] max-w-full items-center text-primary [overflow-wrap:anywhere] focus-visible:outline-primary!';
     link.href = doiLink(paper.doi);
     link.target = '_blank';
     link.rel = 'noopener';
@@ -1311,21 +1328,21 @@ function renderBibliography(paper, workspace = false) {
   }
 
   const metadata = document.createElement('div');
-  metadata.className = 'paper-metadata';
+  metadata.className = 'paper-metadata mt-1.5 grid min-w-0 gap-1 empty:hidden';
   for (const [name, label] of [['authors', 'Авторы'], ['year', 'Год публикации'], ['journal', 'Журнал'], ['category', 'Категория']]) {
     if (paper[name] === '' || paper[name] === null) continue;
     const line = document.createElement('p');
-    line.className = `paper-meta paper-meta-${name}`;
+    line.className = `paper-meta paper-meta-${name} m-0 text-[.9rem] text-on-surface-variant [overflow-wrap:anywhere]`;
     line.textContent = `${label}: ${paper[name]}`;
     metadata.append(line);
   }
   if (paper.keywords.length) {
     const words = document.createElement('ul');
-    words.className = 'keyword-list';
+    words.className = 'keyword-list m-0 flex list-none flex-wrap gap-1.5 p-0';
     words.setAttribute('aria-label', 'Ключевые слова');
     for (const word of paper.keywords) {
       const tag = document.createElement('li');
-      tag.className = 'keyword-tag';
+      tag.className = 'keyword-tag max-w-full rounded-material-sm border border-solid border-outline-variant bg-secondary-container px-2 py-[3px] text-[.85rem] text-on-secondary-container [overflow-wrap:anywhere]';
       tag.textContent = word;
       words.append(tag);
     }
@@ -1337,18 +1354,18 @@ function renderBibliography(paper, workspace = false) {
 
 function renderPaper(paper) {
   const item = document.createElement('li');
-  item.className = 'paper';
+  item.className = 'paper min-w-0 rounded-material-md border border-solid border-outline-variant bg-surface-container-low text-on-surface shadow-elevation-1 border-l-[5px] border-l-on-secondary-container px-4 py-3.5 data-[status=reading]:border-l-on-reading-container data-[status=done]:border-l-on-tertiary-container data-[navigation-target=true]:outline-2 data-[navigation-target=true]:outline-offset-2 data-[navigation-target=true]:outline-primary';
   item.dataset.id = paper.id;
   item.dataset.status = paper.status;
 
   const date = document.createElement('p');
-  date.className = 'paper-date';
+  date.className = 'paper-date m-0 text-[.9rem] text-on-surface-variant [overflow-wrap:anywhere]';
   date.textContent = `Добавлена ${formatDate(paper.addedAt)}`;
 
   const footer = document.createElement('div');
-  footer.className = 'paper-footer';
+  footer.className = 'paper-footer mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2';
   const actions = document.createElement('div');
-  actions.className = 'paper-actions';
+  actions.className = 'paper-actions flex flex-wrap items-center gap-1.5';
   const open = dashboardElement('button', 'btn btn-secondary open-paper', 'Открыть статью');
   open.type = 'button';
   open.setAttribute('aria-controls', 'library-detail-panel');
