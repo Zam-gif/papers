@@ -118,7 +118,7 @@ function run() {
   });
   test('empty status donut is neutral with no invented segments and finite values', () => {
     const app = open(); const circles = nodes(app.elements['status-chart']).filter((item) => item.tagName === 'circle');
-    assert.equal(circles.length, 1); assert.equal(circles[0].attributes.class, 'donut-track');
+    assert.equal(circles.length, 1); assert.ok(circles[0].attributes.class.split(' ').includes('donut-track'));
     assert.doesNotMatch(text(app.elements['dashboard-content']), /NaN|Infinity|undefined/);
   });
   for (const [state, percent] of [['toread', 0], ['reading', 0], ['done', 100]]) {
@@ -197,7 +197,7 @@ function run() {
     const data = Array.from({ length: 15 }, (_, i) => ({ ...fixture()[0], id: String(i), doi: '', quotes: [], year: i < 14 ? 2000 + i : null }));
     const app = library({}, data); const host = app.elements['year-chart'];
     assert.match(text(host), /последние 12 годов/);
-    assert.equal(nodes(host.querySelector('svg')).filter((node) => node.tagName === 'rect').length, 13);
+    assert.equal(host.querySelector('.year-bars').children.length, 13);
     assert.equal(host.querySelector('tbody').children.length, 15);
   });
   test('over eight categories use labelled aggregate and complete table', () => {
@@ -381,14 +381,20 @@ function run() {
     assert.equal(nodes(app.elements['dashboard-content']).some((item) => item.tagName === 'img' || item.tagName === 'script'), false);
     assert.ok(text(app.elements['category-chart']).includes('<script>bad()</script>'));
   });
-  test('static CSS defines responsive dashboard grids, wrapping, SVG sizing and 44px details controls', () => {
-    const metricsGrid = html.match(/class="dashboard-metrics ([^"]+)"/)[1].split(' ');
-    for (const value of ['grid-cols-2', 'lg:grid-cols-4']) assert.ok(metricsGrid.includes(value), value);
-    assert.doesNotMatch(css, /\.dashboard-metrics\s*\{[^}]*grid-template-columns/);
-    const charts = html.match(/class="dashboard-charts ([^"]+)"/)[1].split(' ');
-    for (const value of ['grid-cols-1', 'md:grid-cols-2', 'xl:grid-cols-3']) assert.ok(charts.includes(value), value);
-    assert.match(css, /\.chart-data summary\s*\{[^}]*min-height: 44px/);
-    assert.match(css, /\.chart-table\s*\{[^}]*table-layout: fixed/); assert.doesNotMatch(css, /overflow-x:\s*hidden/);
+  test('dashboard utilities define responsive grids, fixed tables and 44px disclosure controls', () => {
+    const app = open(JSON.stringify(fixture()));
+    const metrics = app.elements['dashboard-metrics'].className.split(' ');
+    for (const utility of ['grid-cols-2', 'lg:grid-cols-4']) {
+      assert.ok(metrics.includes(utility), utility);
+    }
+    const metricTitle = app.elements['dashboard-metrics'].querySelector('dt').className.split(' ');
+    assert.ok(metricTitle.includes('flex-col-reverse'));
+    assert.ok(metricTitle.includes('sm:flex-row'));
+    assert.match(html, /class="dashboard-charts [^"]*xl:grid-cols-3/);
+    const chart = app.elements['year-chart'];
+    assert.ok(chart.querySelector('summary').className.split(' ').includes('min-h-[44px]'));
+    assert.ok(chart.querySelector('table').className.split(' ').includes('table-fixed'));
+    assert.doesNotMatch(css, /overflow-x:\s*hidden/);
   });
   test('implemented library table and single modal with only the allowed Tailwind CDN', () => {
     const tailwind = '<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>';
@@ -494,19 +500,25 @@ function run() {
     }
     assert.equal(new Set(paths).size, 8);
   });
-  test('year bars are compact without changing year group values or alternatives', () => {
-    const app = library(); const svg = app.elements['year-chart'].querySelector('svg');
-    assert.ok(svg.attributes.viewBox.endsWith(' 165'));
-    assert.ok(nodes(svg).filter(n => n.tagName === 'rect').every(n => Number(n.attributes.height) <= 90));
-    assert.equal(app.elements['year-chart'].querySelector('tbody').children.reduce((sum, row) => sum + Number(row.querySelector('td').textContent), 0), 5);
+  test('year labels stay outside the scalable bars and the full table preserves counts', () => {
+    const chart = library().elements['year-chart'];
+    for (const row of chart.querySelector('.year-bars').children) {
+      const label = row.querySelector('.year-bar-label');
+      assert.ok(label.querySelector('span').textContent);
+      assert.ok(Number(label.querySelector('strong').textContent) > 0);
+      assert.ok(label.className.split(' ').includes('text-[.85rem]'));
+      assert.equal(row.querySelector('svg').querySelector('text'), null);
+    }
+    assert.equal(chart.querySelector('tbody').children.reduce((sum, row) => sum + Number(row.querySelector('td').textContent), 0), 5);
   });
   test('compact grids stretch chart cards by row, stack on phone and preserve long category wrapping', () => {
-    assert.match(css, /\.dashboard-charts\s*\{[^}]*align-items: stretch/);
-    assert.doesNotMatch(css, /\.dashboard-charts\s*\{[^}]*grid-template-columns/);
-    assert.match(css, /\.dashboard-chart\s*\{[^}]*display: flex/);
-    assert.match(css, /\.category-bar-label span\s*\{[^}]*overflow-wrap: anywhere/);
-    assert.match(css, /\.paper\[data-navigation-target="true"\]\s*\{[^}]*outline: 2px solid var\(--accent\)/);
-    assert.match(css, /\.dashboard-progress progress\s*\{[^}]*height: 8px/);
+    const app = open(JSON.stringify(fixture()));
+    assert.match(html, /class="dashboard-charts [^"]*items-stretch[^"]*md:grid-cols-2/);
+    assert.match(html, /class="dashboard-chart [^"]*flex min-w-0 flex-col/);
+    const label = app.elements['category-chart'].querySelector('.category-bar-label').querySelector('span');
+    assert.ok(label.className.split(' ').includes('[overflow-wrap:anywhere]'));
+    assert.ok(app.elements.list.querySelector('.paper').className.split(' ').includes('data-[navigation-target=true]:outline-2'));
+    assert.ok(app.elements['reading-progress'].className.split(' ').includes('h-2'));
   });
   return { passed: results.filter((r) => r.passed).length, total: results.length, results };
 }

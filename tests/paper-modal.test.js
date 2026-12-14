@@ -184,8 +184,9 @@ function run() {
   test('CSS defines white native dialog, responsive columns, scroll, backdrop and 44px controls', () => {
     assert.match(css, /\.paper-modal\s*\{[^}]*820px[^}]*max-height: calc\(100dvh - 24px\)[^}]*background: var\(--card\)[^}]*overflow: hidden/);
     assert.match(css, /\.paper-modal::backdrop\s*\{[^}]*background:/);
-    assert.match(css, /\.paper-modal-fields\s*\{[^}]*repeat\(2, minmax\(0, 1fr\)\)[^}]*overflow-y: auto/);
-    assert.match(css, /@media \(max-width: 599px\)[\s\S]*\.paper-modal-fields\s*\{[^}]*minmax\(0, 1fr\)/);
+    assert.match(css, /\.paper-modal-fields\s*\{[^}]*overflow-y: auto/);
+    const fields = app().elements['paper-modal-fields'].className.split(' ');
+    assert.ok(fields.includes('grid-cols-1') && fields.includes('min-[600px]:grid-cols-2'));
     assert.match(css, /\.paper-modal input, \.paper-modal select, \.paper-modal button\s*\{[^}]*min-width: 44px; min-height: 44px/);
   });
   return { passed: results.filter(r => r.passed).length, total: results.length, results };

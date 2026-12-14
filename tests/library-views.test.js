@@ -5,7 +5,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { open, extended } = require('./model-data.test.js').helpers;
 const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const data = () => [
   { ...extended(), addedAt: 1000 },
   { ...extended(), id: 'B', title: 'CRISPR', doi: '10.1234/crispr', authors: 'Martin Jinek', year: 2012, journal: 'Science', category: 'Биология', status: 'done', quotes: [], conclusions: 'Нужно больше данных', addedAt: 2000 },
@@ -165,9 +164,16 @@ function run() {
     assert.equal(ids(a).length, 5); assert.equal(note.value, 'Черновик'); assert.ok(a.elements['filter-year'].children.some(o => o.value === '2024')); assert.equal(a.elements['library-table-body'].children[0].querySelector('.cell-title').querySelector('.library-cell-content').textContent, 'Новое');
   });
   test('mobile has semantic labelled rows and only one projection displayed per media rule', () => {
-    const tableClasses = html.match(/class="library-table ([^"]+)"/)[1].split(' '); assert.ok(tableClasses.includes('hidden') && tableClasses.includes('xl:table'));
-    const rowClasses = html.match(/class="library-mobile-rows ([^"]+)"/)[1].split(' '); assert.ok(rowClasses.includes('grid') && rowClasses.includes('xl:hidden'));
-    assert.match(css, /\.library-table\s*\{[^}]*table-layout: fixed/); assert.match(css, /\.library-cell select, \.library-cell button\s*\{[^}]*min-height: 44px/);
+    const a = app();
+    const mobile = a.elements['library-mobile-rows'].className.split(' ');
+    const table = a.elements['library-table'].className.split(' ');
+    assert.ok(mobile.includes('grid') && mobile.includes('xl:hidden'));
+    assert.ok(table.includes('table-fixed') && table.includes('hidden') && table.includes('xl:table'));
+    for (const source of ['tableRows', 'mobileRows']) {
+      const first = a.eval(`${source}.values().next().value`);
+      assert.ok(first.select.className.split(' ').includes('min-h-[44px]'));
+      for (const button of Object.values(first.actions)) assert.ok(button.className.split(' ').includes('min-h-[44px]'));
+    }
     assert.doesNotMatch(css, /overflow-x:\s*hidden/);
   });
   for (const sort of Object.keys(expected)) test(`table ties remain stable for ${sort}, missing year always last`, () => {

@@ -32,8 +32,8 @@ function run() {
     assert.match(css, /\.paper-modal-fields\s*\{[^}]*min-height: 0;[^}]*overflow-y: auto/);
   });
   test('desktop fields are two columns; phone 375px uses one, without negative width rules', () => {
-    assert.match(css, /\.paper-modal-fields\s*\{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
-    assert.match(css, /@media \(max-width: 599px\)[\s\S]*\.paper-modal-fields\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
+    const fields = app().elements['paper-modal-fields'].className.split(' ');
+    assert.ok(fields.includes('grid-cols-1') && fields.includes('min-[600px]:grid-cols-2'));
     assert.match(css, /\.paper-modal\s*\{[^}]*width: min\(820px, calc\(100% - 24px\)\)/);
     assert.doesNotMatch(css, /overflow-x:\s*hidden/);
   });

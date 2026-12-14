@@ -215,14 +215,15 @@ function run() {
     assert.equal(e.select.attributes['aria-describedby'], e.message.id); assert.equal(e.message.attributes.role, 'status');
     assert.equal(a.elements['reading-board-progress'].attributes['aria-describedby'], 'reading-board-summary');
   });
-  test('responsive board defines three/two/one columns, wrapped mobile nav and 44px controls', () => {
+  test('responsive board and navigation define columns across breakpoints and keep 44px controls', () => {
     const board = html.match(/class="reading-board ([^"]+)"/)[1].split(' ');
-    for (const value of ['grid-cols-1', 'md:grid-cols-2', 'xl:grid-cols-3']) assert.ok(board.includes(value), value);
-    assert.doesNotMatch(css, /\.reading-board\s*\{[^}]*grid-template-columns/);
+    for (const utility of ['grid-cols-1', 'md:grid-cols-2', 'xl:grid-cols-3']) {
+      assert.ok(board.includes(utility));
+    }
     const navigation = html.match(/class="app-navigation ([^"]+)"/)[1].split(' ');
-    assert.ok(navigation.includes('flex'));
-    assert.ok(navigation.includes('flex-wrap'));
-    assert.ok(navigation.includes('lg:grid'));
+    for (const utility of ['flex', 'flex-wrap', 'lg:grid']) {
+      assert.ok(navigation.includes(utility));
+    }
     assert.match(css, /\.reading-item button, \.reading-item select\s*\{[^}]*min-width: 44px; min-height: 44px/);
     for (const key of ['toread', 'reading', 'done']) assert.match(css, new RegExp('var\\(--status-'+key+'\\)'));
     assert.match(css, /:focus-visible\s*\{[^}]*outline:/); assert.doesNotMatch(css, /overflow-x:\s*hidden/);

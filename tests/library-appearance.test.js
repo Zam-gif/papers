@@ -89,29 +89,43 @@ function run() {
     assert.equal(a.writes.length, 0);
   });
   test('icon target declares both width and height at least 44px, visible focus is retained', () => {
-    assert.match(css, /\.library-cell \.library-icon-button\s*\{[^}]*width: 44px;[^}]*min-width: 44px;[^}]*height: 44px;[^}]*min-height: 44px/);
-    assert.match(css, /:focus-visible\s*\{[^}]*outline:/); assert.match(css, /\.library-action-icon\s*\{[^}]*pointer-events: none/);
+    const result = entry(app());
+    const button = result.actions.details.className.split(' ');
+    for (const utility of ['size-11', 'min-w-[44px]', 'min-h-[44px]', 'focus-visible:outline-primary!']) {
+      assert.ok(button.includes(utility), utility);
+    }
+    assert.match(css, /:focus-visible\s*\{[^}]*outline:/);
+    assert.ok(result.actions.details.querySelector('svg').attributes.class.split(' ').includes('pointer-events-none'));
   });
   test('title clamp is three lines; authors are two; no stored content is truncated', () => {
-    assert.match(css, /\.cell-title \.library-cell-content\s*\{[^}]*-webkit-line-clamp: 3/);
-    assert.match(css, /\.cell-authors \.library-cell-content[^}]*-webkit-line-clamp: 2/);
-    const a = app(); assert.equal(a.raw(), JSON.stringify([extended()]));
+    const a = app();
+    assert.ok(entry(a).cells.title.className.split(' ').includes('line-clamp-3'));
+    assert.ok(entry(a).cells.authors.className.split(' ').includes('line-clamp-2'));
+    assert.equal(a.raw(), JSON.stringify([extended()]));
   });
   test('table has horizontal separators, hover/focus highlighting and title gets remaining width', () => {
-    assert.match(css, /\.library-table th, \.library-table td\s*\{[^}]*padding: 6px;[^}]*border: 0;[^}]*border-bottom: 1px solid var\(--line\)/);
-    assert.match(css, /\.library-row:hover, \.library-row:focus-within/);
-    assert.match(html, /<th scope="col">Название<\/th>/);
-    assert.match(html, /<th scope="col" class="w-\[196px\]">Действия<\/th>/);
+    const row = entry(app()).row;
+    const cell = row.querySelector('.cell-title').className.split(' ');
+    for (const utility of ['p-1.5', 'border-0', 'border-b', 'border-outline-variant', 'wrap-break-word']) assert.ok(cell.includes(utility), utility);
+    assert.match(row.className, /hover:bg-surface-container-high focus-within:bg-surface-container-high/);
+    assert.match(html, /<th class="[^"]* w-auto" scope="col">Название/);
+    assert.match(html, /<th class="[^"]* w-\[196px\]" scope="col">Действия/);
   });
-  test('status colors use existing variables and do not ellipsize status text', () => {
-    assert.match(css, /\.library-cell select\s*\{[^}]*var\(--status-toread\)[^}]*white-space: nowrap;[^}]*text-overflow: clip/);
-    for (const status of ['reading', 'done']) assert.match(css, new RegExp('select\\[data-status="'+status+'"\\][^}]*var\\(--status-'+status+'\\)'));
-    assert.match(html, /<th scope="col" class="w-\[140px\]">Статус<\/th>/);
+  test('status colors use theme roles and do not ellipsize status text', () => {
+    const classes = entry(app()).select.className.split(' ');
+    for (const utility of ['bg-secondary-container!', 'text-on-secondary-container!', 'whitespace-nowrap', 'text-clip',
+      'data-[status=reading]:bg-reading-container!', 'data-[status=reading]:text-on-reading-container!',
+      'data-[status=done]:bg-tertiary-container!', 'data-[status=done]:text-on-tertiary-container!']) {
+      assert.ok(classes.includes(utility), utility);
+    }
+    assert.match(html, /<th class="[^"]* w-\[140px\]" scope="col">Статус/);
   });
   test('mobile rows and cards have compact styles without affecting Dashboard selectors', () => {
-    assert.match(css, /\.library-mobile-row\s*\{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
-    assert.match(css, /\.library-mobile-row \.cell-title[^}]*grid-column: 1 \/ -1/);
-    assert.match(css, /#library-view \.paper\s*\{ padding: 14px 16px/);
+    const a = app();
+    const row = entry(a, true).row;
+    assert.ok(row.className.split(' ').includes('grid-cols-2'));
+    assert.ok(row.querySelector('.cell-title').className.split(' ').includes('[&.cell-title]:col-span-full'));
+    assert.match(a.elements.list.querySelector('.paper').className, /\bpx-4 py-3\.5\b/);
     assert.doesNotMatch(html, /id="theme-toggle"/); assert.equal((html.match(/<dialog\b/g) || []).length, 1); assert.doesNotMatch(css, /overflow-x:\s*hidden/);
   });
   return { passed: results.filter(r => r.passed).length, total: results.length, results };
