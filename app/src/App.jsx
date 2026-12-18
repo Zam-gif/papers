@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import PaperCard from './components/PaperCard.jsx'
 import './App.css'
 
@@ -26,12 +27,23 @@ const papers = [
 ]
 
 function App() {
+  const [arePapersVisible, setArePapersVisible] = useState(true)
+
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 sm:px-8">
       <h1 className="mb-6 text-headline-small font-semibold text-primary sm:text-headline-large">
         Research Paper Tracker на React
       </h1>
-      <ul className="grid gap-4" role="list">
+      <button
+        type="button"
+        className="mb-4 min-h-11 cursor-pointer rounded-material-sm bg-secondary-container px-4 font-medium text-on-secondary-container"
+        aria-expanded={arePapersVisible}
+        aria-controls="papers-list"
+        onClick={() => setArePapersVisible((wasVisible) => !wasVisible)}
+      >
+        {arePapersVisible ? 'Скрыть статьи' : 'Показать статьи'}
+      </button>
+      <ul id="papers-list" className={arePapersVisible ? 'grid gap-4' : 'hidden'} role="list">
         {papers.map((paper) => (
           <li key={paper.id}>
             <PaperCard
