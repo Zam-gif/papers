@@ -42,11 +42,11 @@ function run() {
     assert.match(css, /\.paper-modal \.modal-close\s*\{[^}]*width: 44px; height: 44px/);
     assert.match(css, /:focus-visible\s*\{[^}]*outline:/);
   });
-  test('validation focuses offscreen field without losing input and keeps footer error', () => {
+  test('validation focuses offscreen field without losing input and shows the error below it', () => {
     const a = app(); a.elements.title.value = 'Черновик'; a.elements.year.value = '999'; a.elements['paper-form'].fire('submit');
     assert.equal(a.elements['paper-modal'].open, true); assert.equal(a.elements.title.value, 'Черновик');
-    assert.equal(a.eval('document.activeElement'), a.elements.year); assert.ok(a.elements.hint.textContent);
-    assert.equal(a.elements.hint.closest('.form-footer'), a.elements['paper-modal-save'].closest('.form-footer')); assert.equal(a.writes.length, 0);
+    assert.equal(a.eval('document.activeElement'), a.elements.year); assert.ok(a.elements['year-error'].textContent);
+    assert.equal(a.elements['year-error'].parentElement, a.elements.year.parentElement); assert.equal(a.writes.length, 0);
   });
   test('cancel refusal retains form values and original localStorage', () => {
     const a = app(); const before = a.raw(); a.elements.title.value = 'Не терять'; a.elements['paper-status'].value = 'done'; a.faults.cancel = true;

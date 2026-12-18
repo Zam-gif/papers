@@ -117,15 +117,15 @@ function run() {
       assert.equal(app.raw(), before); assert.equal(app.writes.length, 0); assert.equal(app.eval('editor'), ed);
       assert.equal(ed.fields.doi.value, doi); assert.equal(ed.fields.authors.value, 'Введённый автор');
       assert.equal(ed.fields.doi.attributes['aria-invalid'], 'true'); assert.ok(ed.fields.doi.focused);
-      assert.equal(ed.fields.doi.attributes['aria-describedby'], ed.host.querySelector('.hint').id);
-      assert.match(ed.host.querySelector('.hint').textContent, /уже есть/);
+      assert.ok(ed.fields.doi.attributes['aria-describedby'].split(' ').includes('doi-error'));
+      assert.match(app.elements['doi-error'].textContent, /уже есть/);
     });
   }
   test('duplicate DOI blocked even when other card hidden by notes search', () => {
     const app = open(JSON.stringify(pair())); app.elements['record-search'].value = 'нейросети';
     app.elements['record-search'].fire('input'); assert.equal(card(app, 'paper-B').hidden, true);
     const ed = edit(app); change(ed, 'doi', '10.1126/science.1225829'); submit(ed);
-    assert.equal(app.writes.length, 0); assert.match(ed.host.querySelector('.hint').textContent, /уже есть/);
+    assert.equal(app.writes.length, 0); assert.match(app.elements['doi-error'].textContent, /уже есть/);
   });
   for (const year of ['999', String(new Date().getFullYear() + 1), '2015.5', 'abc', '2e3', '+2015', '-2015', '02015']) {
     test(`invalid year retained in add and edit: ${year}`, () => {
@@ -221,7 +221,7 @@ function run() {
   test('duplicate DOI on add retains all seven inputs without writes', () => {
     const app = open(JSON.stringify([extended()])); add(app, full);
     for (const name of names) assert.equal(app.elements[name].value, full[name]);
-    assert.equal(app.writes.length, 0); assert.match(app.elements.hint.textContent, /уже есть/);
+    assert.equal(app.writes.length, 0); assert.match(app.elements['doi-error'].textContent, /уже есть/);
   });
   test('search refusal restores nonempty previous query', () => {
     const app = open(JSON.stringify(pair())); app.elements['record-search'].value = 'нейросети';
@@ -234,7 +234,7 @@ function run() {
     const app = open(JSON.stringify([extended()])); const before = app.raw(); const ed = edit(app);
     for (const [name, value] of Object.entries(full)) change(ed, name, value);
     app.faults.write = true; submit(ed); assert.equal(app.raw(), before); assert.equal(app.eval('editor'), ed);
-    assert.deepEqual(app.state(), [extended()]); assert.match(ed.host.querySelector('.hint').textContent, /Не удалось сохранить/);
+    assert.deepEqual(app.state(), [extended()]); assert.match(app.elements.hint.textContent, /Не удалось сохранить/);
     for (const name of names) assert.equal(ed.fields[name].value, full[name]);
     app.faults.write = false; submit(ed); assert.equal(app.eval('editor'), null); assert.equal(app.writes.length, 1);
   });

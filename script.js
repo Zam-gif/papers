@@ -73,6 +73,10 @@ const paperModal = document.getElementById('paper-modal');
 const modalBody = document.getElementById('paper-modal-body');
 const modalHeading = document.getElementById('paper-modal-heading');
 const formStatus = document.getElementById('paper-status');
+const checkedFields = { title: addFields.title, doi: addFields.doi, year: addFields.year, status: formStatus };
+const fieldMessages = Object.fromEntries(Object.entries(checkedFields).map(([name, input]) => [
+  name, document.getElementById(`${input.id}-error`),
+]));
 const appMessage = document.getElementById('app-message');
 const MODAL_DISCARD_QUESTION = 'Отменить несохранённые изменения?';
 let modalSession = null;
@@ -797,20 +801,32 @@ function changeCondition(input, value) {
   return true;
 }
 
-function readBibliography(fields, currentId = null) {
-  const values = Object.fromEntries(Object.entries(fields).map(([name, input]) => [name, input.value.trim()]));
-  values.doi = normalizeDoi(values.doi);
-  if (!values.title) return { field: 'title', error: 'Введите название статьи' };
-  if (values.doi && !isValidDoi(values.doi)) {
-    return { field: 'doi', error: 'DOI начинается с 10. и содержит /, например 10.1038/nature14539' };
+// Проверяет поля формы и подготавливает допустимые данные для записи.
+function readBibliography(currentId) {
+  const values = Object.fromEntries(Object.entries(addFields).map(([name, input]) => [name, input.value.trim()]));
+  const errors = {};
+  if (values.title === '') {
+    errors.title = 'Введите название статьи';
+  } else if (Array.from(values.title).length > 250) {
+    errors.title = 'Название статьи не должно превышать 250 символов';
   }
-  if (values.doi && papers.some((p) => p.id !== currentId && p.doi.toLowerCase() === values.doi.toLowerCase())) {
-    return { field: 'doi', error: 'Статья с таким DOI уже есть в списке' };
+  values.doi = normalizeDoi(values.doi);
+  if (values.doi !== '') {
+    if (!isValidDoi(values.doi)) {
+      errors.doi = 'DOI начинается с 10. и содержит /, например 10.1038/nature14539';
+    } else if (papers.some((paper) => paper.id !== currentId && paper.doi.toLowerCase() === values.doi.toLowerCase())) {
+      errors.doi = 'Статья с таким DOI уже есть в списке';
+    }
   }
   const currentYear = new Date().getFullYear();
-  if (values.year && (!/^\d{4}$/.test(values.year) || Number(values.year) < 1000 || Number(values.year) > currentYear)) {
-    return { field: 'year', error: `Введите год от 1000 до ${currentYear} или оставьте поле пустым` };
+  const year = values.year === '' ? null : Number(values.year);
+  if (year !== null && (Number.isNaN(year) || !/^\d{4}$/.test(values.year) || year < 1000 || year > currentYear)) {
+    errors.year = `Введите год от 1000 до ${currentYear} или оставьте поле пустым`;
   }
+  if (!Object.prototype.hasOwnProperty.call(STATUSES, formStatus.value)) {
+    errors.status = 'Выберите статус чтения';
+  }
+  if (Object.keys(errors).length > 0) return { errors };
   const words = new Set();
   values.keywords = values.keywords.split(',').map((word) => word.trim()).filter((word) => {
     const key = word.toLocaleLowerCase('ru');
@@ -818,12 +834,33 @@ function readBibliography(fields, currentId = null) {
     words.add(key);
     return true;
   });
-  values.year = values.year ? Number(values.year) : null;
+  values.year = year;
   return { values };
 }
 
-function clearFieldErrors(fields) {
-  Object.values(fields).forEach((field) => field.removeAttribute('aria-invalid'));
+// Показывает или очищает сообщение под одним полем формы.
+function setFieldError(name, message) {
+  fieldMessages[name].textContent = message;
+  if (message !== '') {
+    checkedFields[name].setAttribute('aria-invalid', 'true');
+  } else {
+    checkedFields[name].removeAttribute('aria-invalid');
+  }
+}
+
+// Очищает сообщения при сбросе формы.
+function clearFieldErrors() {
+  for (const name of Object.keys(checkedFields)) setFieldError(name, '');
+}
+
+// Показывает все ошибки и возвращает фокус к первой по порядку формы.
+function showFieldErrors(errors) {
+  let firstInvalidField = null;
+  for (const [name, field] of Object.entries(checkedFields)) {
+    setFieldError(name, errors[name] ?? '');
+    if (firstInvalidField === null && errors[name]) firstInvalidField = field;
+  }
+  firstInvalidField?.focus();
 }
 
 function modalValues() {
@@ -857,7 +894,7 @@ function finishPaperModal(restoreFocus = true, savedId = null) {
   if (paperModal.open) paperModal.close();
   modalBody.hidden = true;
   form.reset(); formStatus.value = DEFAULT_STATUS;
-  clearFieldErrors({ ...addFields, status: formStatus }); hint.textContent = '';
+  clearFieldErrors(); hint.textContent = '';
   if (restoreFocus) focusModalReturn(session, savedId);
 }
 
@@ -879,7 +916,7 @@ function beginPaperModal(mode, paper, button) {
     finishPaperModal(false);
   }
   form.reset(); formStatus.value = paper?.status || DEFAULT_STATUS;
-  clearFieldErrors({ ...addFields, status: formStatus }); hint.textContent = storageReadFailed ? STORAGE_READ_ERROR : '';
+  clearFieldErrors(); hint.textContent = storageReadFailed ? STORAGE_READ_ERROR : '';
   for (const [name, field] of Object.entries(addFields)) {
     field.value = paper ? (name === 'keywords' ? paper.keywords.join(', ') : String(paper[name] ?? '')) : '';
   }
@@ -1263,18 +1300,15 @@ function formatDate(timestamp) {
   return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
 }
 
-function showHint(text, input) {
+// Показывает общую ошибку записи или чтения библиотеки.
+function showHint(text) {
   hint.textContent = text;
   if (!paperModal.open) { appMessage.textContent = text; appMessage.dataset.error = 'true'; }
-  if (input) {
-    input.setAttribute('aria-invalid', 'true');
-    input.focus();
-  }
 }
 
+// Очищает общую подсказку перед повторной отправкой формы.
 function clearHint() {
   hint.textContent = storageReadFailed ? STORAGE_READ_ERROR : '';
-  clearFieldErrors({ ...addFields, status: formStatus });
 }
 
 function renderStatusSelect(paper) {
@@ -1407,16 +1441,16 @@ function render() {
   updateRecordsView();
 }
 
+// Проверяет форму перед добавлением или обновлением статьи.
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   clearHint();
-  if (storageReadFailed) { showHint(STORAGE_READ_ERROR); return; }
   const id = editor?.id ?? null;
-  const result = readBibliography(addFields, id);
-  if (result.error) { showHint(result.error, addFields[result.field]); return; }
-  if (!Object.prototype.hasOwnProperty.call(STATUSES, formStatus.value)) {
-    showHint('Выберите статус чтения', formStatus); return;
-  }
+  const result = readBibliography(id);
+  if (result.errors) showFieldErrors(result.errors);
+  else clearFieldErrors();
+  if (storageReadFailed) { showHint(STORAGE_READ_ERROR); return; }
+  if (result.errors) return;
   const session = modalSession;
   let savedId;
   if (id) {
@@ -1521,13 +1555,12 @@ function deletePaper(event) {
 list.addEventListener('click', deletePaper);
 detailContent.addEventListener('click', deletePaper);
 
-// Начали исправлять поле — убираем подсказку
-Object.values(addFields).forEach((input) => {
-  input.addEventListener('input', () => {
-    if (input.hasAttribute('aria-invalid')) clearHint();
+// Сохраняем очистку подсказки при начале редактирования её поля.
+for (const [name, field] of Object.entries(checkedFields)) {
+  field.addEventListener(name === 'status' ? 'change' : 'input', () => {
+    if (field.hasAttribute('aria-invalid')) setFieldError(name, '');
   });
-});
-formStatus.addEventListener('change', () => { if (formStatus.hasAttribute('aria-invalid')) clearHint(); });
+}
 
 [librarySearch, recordSearch].forEach((input) => {
   input.addEventListener('input', () => changeCondition(input, input.value));

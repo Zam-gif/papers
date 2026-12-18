@@ -105,11 +105,11 @@ function run() {
   for (const [name, value] of [['title', ''], ['doi', '12345'], ['doi', '10.1234/crispr'], ['year', '999'], ['year', '2015.5'], ['year', 'abc']]) test(`invalid ${name} ${value} keeps modal/input, focuses field, no writes`, () => {
     const a = app(); edit(a); field(a, name, value); const before = a.raw(); save(a);
     assert.equal(modal(a).open, true); assert.equal(a.elements[name].value, value); assert.equal(a.elements[name].attributes['aria-invalid'], 'true');
-    assert.equal(a.eval('document.activeElement'), a.elements[name]); assert.ok(a.elements.hint.textContent); assert.equal(a.raw(), before); assert.equal(a.writes.length, 0);
+    assert.equal(a.eval('document.activeElement'), a.elements[name]); assert.ok(a.elements[name + '-error'].textContent); assert.equal(a.raw(), before); assert.equal(a.writes.length, 0);
   });
   test('own DOI allowed; duplicate DOI rejected even if other paper filtered out', () => {
     const a = app(); condition(a, 'library-search', 'Deep'); edit(a); field(a, 'doi', 'doi:10.1234/crispr'); save(a);
-    assert.equal(modal(a).open, true); assert.match(a.elements.hint.textContent, /уже есть/);
+    assert.equal(modal(a).open, true); assert.match(a.elements['doi-error'].textContent, /уже есть/);
     field(a, 'doi', 'https://doi.org/10.1038/nature14539'); save(a); assert.equal(modal(a).open, false); assert.equal(a.writes.length, 1);
   });
   test('bad status is rejected and its validation state clears after correction/reopen', () => {
