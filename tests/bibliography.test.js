@@ -223,6 +223,33 @@ function run() {
     for (const name of names) assert.equal(app.elements[name].value, full[name]);
     assert.equal(app.writes.length, 0); assert.match(app.elements['doi-error'].textContent, /уже есть/);
   });
+  for (const prefix of ['doi:', 'https://doi.org/']) {
+    test('add rejects a DOI prefix without an identifier and saves after correction: ' + prefix, () => {
+      const app = open();
+      const { elements } = app;
+      elements['add-paper-shortcut'].fire('click');
+      const values = { ...full, doi: prefix };
+      add(app, values);
+
+      assert.equal(elements['paper-modal'].open, true);
+      assert.equal(app.writes.length, 0);
+      assert.equal(app.state().length, 0);
+      assert.equal(app.eval('document.activeElement'), elements.doi);
+      for (const name of names) assert.equal(elements[name].value, values[name]);
+      const error = elements['doi-error'];
+      assert.equal(error.parentElement, elements.doi.parentElement);
+      assert.equal(error.textContent, 'DOI начинается с 10. и содержит /, например 10.1038/nature14539');
+
+      elements.doi.value = prefix + '10.1038/nature14539';
+      elements.doi.fire('input');
+      assert.equal(error.textContent, '');
+      assert.equal(app.writes.length, 0);
+      elements['paper-form'].fire('submit');
+      assert.equal(elements['paper-modal'].open, false);
+      assert.equal(app.state()[0].doi, '10.1038/nature14539');
+      assert.equal(app.writes.length, 1);
+    });
+  }
   test('search refusal restores nonempty previous query', () => {
     const app = open(JSON.stringify(pair())); app.elements['record-search'].value = 'нейросети';
     app.elements['record-search'].fire('input'); const ed = edit(app); change(ed, 'title', 'Черновик');

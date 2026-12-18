@@ -399,7 +399,8 @@ function run() {
   test('implemented library table and single modal with only the allowed Tailwind CDN', () => {
     const tailwind = '<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>';
     assert.ok(html.match(/<head>[\s\S]*?<\/head>/)[0].includes(tailwind));
-    assert.doesNotMatch(html.replace(tailwind, ''), /<canvas\b|id="theme-toggle"|https?:\/\/|(?:src|href)\s*=\s*["']?\/\//i);
+    const faviconNamespace = /(<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,%3Csvg xmlns=')http:\/\/www\.w3\.org\/2000\/svg(?=')/;
+    assert.doesNotMatch(html.replace(tailwind, '').replace(faviconNamespace, '$1'), /<canvas\b|id="theme-toggle"|https?:\/\/|(?:src|href)\s*=\s*["']?\/\//i);
     assert.equal((html.match(/<dialog\b/g) || []).length, 1);
     assert.match(html, /id="library-table"/);
     assert.equal((html.match(/<script\b/gi) || []).length, 2);

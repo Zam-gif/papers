@@ -27,6 +27,7 @@ const dashboardNav = document.getElementById('nav-dashboard');
 const libraryNav = document.getElementById('nav-library');
 const addPaperShortcut = document.getElementById('add-paper-shortcut');
 
+// Переключает раздел и переводит фокус на его заголовок по запросу.
 function navigateToSection(sectionId, focusHeading = true) {
   if (!Object.prototype.hasOwnProperty.call(APP_SECTIONS, sectionId)) return false;
   const section = APP_SECTIONS[sectionId];
@@ -56,6 +57,7 @@ function navigateToSection(sectionId, focusHeading = true) {
   return true;
 }
 
+// Открывает форму добавления из верхней панели.
 function focusAddPaperForm() {
   openAddPaperModal();
 }
@@ -115,8 +117,10 @@ const readingEntries = new Map();
 const notesComponents = new Map();
 const recordDrafts = new Map();
 
+// Возвращает компонент заметок статьи, если он создан.
 function getNotesComponent(id) { return notesComponents.get(id) || null; }
 
+// Синхронизирует черновик заметок и цитаты с текущим вводом.
 function getRecordDraft(id) {
   const component = getNotesComponent(id);
   const draft = recordDrafts.get(id);
@@ -131,6 +135,7 @@ function getRecordDraft(id) {
   return draft;
 }
 
+// Проверяет, есть ли у статьи несохранённые выводы или цитата.
 function hasRecordDraft(id) {
   const paper = papers.find(p => p.id === id);
   const draft = getRecordDraft(id);
@@ -138,10 +143,12 @@ function hasRecordDraft(id) {
     || draft.quoteText || draft.quotePage));
 }
 
+// Проверяет форму статьи и черновики записей на несохранённые изменения.
 function hasUnsavedChanges() {
   return modalIsDirty() || [...recordDrafts.keys()].some(hasRecordDraft);
 }
 
+// Удаляет компонент заметок статьи и связанный черновик.
 function releaseNotesComponent(id) {
   const component = getNotesComponent(id);
   if (component) component.root.remove();
@@ -159,9 +166,12 @@ const workspaceBack = document.getElementById('workspace-back');
 const cardsToggle = document.getElementById('view-cards');
 const tableToggle = document.getElementById('view-table');
 
+// Собирает карточки из библиотеки и открытой рабочей области.
 function paperCards() { return [...list.children, ...detailContent.children]; }
+// Находит карточку статьи по идентификатору.
 function paperCard(id) { return paperCards().find((item) => item.dataset.id === id); }
 
+// Переключает представление библиотеки между карточками и таблицей.
 function setLibraryMode(mode) {
   if (!['cards', 'table'].includes(mode)) return false;
   libraryMode = mode;
@@ -169,6 +179,7 @@ function setLibraryMode(mode) {
   return true;
 }
 
+// Открывает редактор или рабочую область по выбранному действию.
 function openPaperDetails(id, action = 'details', button = null) {
   const item = paperCard(id);
   if (!item) return false;
@@ -176,10 +187,12 @@ function openPaperDetails(id, action = 'details', button = null) {
   return openPaperWorkspace(id, action, button);
 }
 
+// Заменяет библиографические сведения в карточке статьи.
 function setWorkspaceBibliography(item, paper, opened) {
   item.querySelector('.paper-bibliography').replaceChildren(...renderBibliography(paper, opened).children);
 }
 
+// Открывает рабочую область статьи и запоминает место для возврата.
 function openPaperWorkspace(id, action = 'details', button = null) {
   const paper = papers.find(p => p.id === id);
   const item = paperCard(id);
@@ -214,6 +227,7 @@ function openPaperWorkspace(id, action = 'details', button = null) {
   return true;
 }
 
+// Закрывает рабочую область и при необходимости возвращает позицию и фокус.
 function closePaperWorkspace(restorePosition = true) {
   if (!workspaceOpen) return;
   const context = workspaceReturn;
@@ -241,6 +255,7 @@ function closePaperWorkspace(restorePosition = true) {
   } else (returnToReading ? document.getElementById('reading-heading') : librarySearch).focus();
 }
 
+// Обновляет заголовок рабочей области и сообщения о состоянии записей.
 function updateWorkspaceState() {
   for (const paper of papers) {
     const component = getNotesComponent(paper.id);
@@ -285,6 +300,7 @@ function createReadingEntry(id) {
   return { root, title, metadata, select, open, message };
 }
 
+// Обновляет доску чтения и счётчики по статусам.
 function renderReadingList() {
   const error = document.getElementById('reading-error');
   error.hidden = !storageReadFailed;
@@ -335,6 +351,7 @@ function renderReadingList() {
 
 const LIBRARY_ACTION_LABELS = Object.freeze({ details: 'Подробности', edit: 'Редактировать', notes: 'Заметки и цитаты', delete: 'Удалить' });
 
+// Создаёт значок для действия в библиотеке.
 function libraryActionIcon(action) {
   const paths = {
     details: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
@@ -362,6 +379,7 @@ const LIBRARY_CELL_STYLES = {
   actions: 'flex flex-wrap gap-0.5',
 };
 
+// Создаёт строку таблицы или её представление для телефона.
 function createLibraryRow(id, mobile) {
   const row = dashboardElement(mobile ? 'li' : 'tr', mobile
     ? 'library-mobile-row grid min-w-0 grid-cols-2 gap-x-3 gap-y-2 rounded-material-md border border-l-[3px] border-solid border-outline-variant border-l-on-secondary-container bg-surface-container-low p-3 text-on-surface data-[status=reading]:border-l-on-reading-container data-[status=done]:border-l-on-tertiary-container'
@@ -400,6 +418,7 @@ function createLibraryRow(id, mobile) {
   return { row, cells, select, actions };
 }
 
+// Синхронизирует карточки, таблицу и открытую рабочую область.
 function syncLibraryPresentation() {
   list.hidden = libraryMode !== 'cards'; tableView.hidden = libraryMode !== 'table';
   cardsToggle.setAttribute('aria-pressed', String(libraryMode === 'cards'));
@@ -446,6 +465,7 @@ function syncLibraryPresentation() {
   }
 }
 const conditionInputs = [librarySearch, recordSearch, statusFilter, yearFilter, categoryFilter, sortSelect];
+// Возвращает начальное значение поиска, фильтра или сортировки.
 const defaultConditionValue = (input) => input === sortSelect ? DEFAULT_SORT : '';
 // Условия — состояние текущего сеанса, при новом запуске начинаем со всей библиотеки.
 conditionInputs.forEach((input) => { input.value = defaultConditionValue(input); });
@@ -483,6 +503,7 @@ function dashboardSummary(records) {
   };
 }
 
+// Создаёт HTML-элемент с заданным классом и текстом.
 function dashboardElement(tag, className, text) {
   const element = document.createElement(tag);
   if (className) element.className = className;
@@ -490,6 +511,7 @@ function dashboardElement(tag, className, text) {
   return element;
 }
 
+// Создаёт SVG-элемент диаграммы с заданными атрибутами и текстом.
 function chartSvg(tag, attributes = {}, text) {
   const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
   for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
@@ -497,6 +519,7 @@ function chartSvg(tag, attributes = {}, text) {
   return element;
 }
 
+// Создаёт раскрываемую таблицу значений диаграммы.
 function chartTable(rows, label) {
   const details = dashboardElement('details', 'chart-data group');
   details.append(dashboardElement('summary', "flex min-h-[44px] cursor-pointer items-center text-[.9rem] text-primary before:mr-2 before:content-['＋'] focus-visible:outline-primary! group-open:before:content-['−']", 'Все значения'));
@@ -524,6 +547,7 @@ const DASHBOARD_STATUS_STYLES = {
   done: { stroke: 'stroke-on-tertiary-container', border: 'border-on-tertiary-container', top: 'border-t-on-tertiary-container', chip: 'bg-tertiary-container text-on-tertiary-container' },
 };
 
+// Отображает распределение статей по статусам чтения.
 function renderStatusChart(summary) {
   const host = document.getElementById('status-chart');
   const svg = chartSvg('svg', { viewBox: '0 0 160 160', class: 'status-donut mx-auto my-0 block h-auto w-[140px] max-w-full', 'aria-hidden': 'true', focusable: 'false' });
@@ -550,6 +574,7 @@ function renderStatusChart(summary) {
   if (!summary.total) host.append(dashboardElement('p', 'record-help m-0 text-[.9rem] text-on-surface-variant [overflow-wrap:anywhere]', 'Пока нет публикаций.'));
 }
 
+// Отображает распределение статей по годам публикации.
 function renderYearChart(summary) {
   const host = document.getElementById('year-chart');
   const all = [...summary.years];
@@ -562,6 +587,7 @@ function renderYearChart(summary) {
   host.append(renderHorizontalBars(shown, 'year-bars', 'year-bar-label'), chartTable(all, 'Публикации по всем годам'));
 }
 
+// Отображает распределение статей по категориям.
 function renderCategoryChart(summary) {
   const host = document.getElementById('category-chart');
   host.replaceChildren();
@@ -574,6 +600,7 @@ function renderCategoryChart(summary) {
   host.append(renderHorizontalBars(rows, 'category-bars', 'category-bar-label'), chartTable(summary.categories, 'Публикации по всем категориям'));
 }
 
+// Строит горизонтальные полосы по числовым значениям групп.
 function renderHorizontalBars(rows, listClass, labelClass) {
   const list = dashboardElement('ul', `${listClass} m-0 grid list-none gap-2.5 p-0`);
   const max = Math.max(...rows.map((row) => row.count));
@@ -589,6 +616,7 @@ function renderHorizontalBars(rows, listClass, labelClass) {
   return list;
 }
 
+// Создаёт значок показателя на экране обзора.
 function metricIcon(key) {
   const paths = {
     total: 'M4 4h6v16H4zM14 4h6v16h-6z',
@@ -608,6 +636,7 @@ function metricIcon(key) {
 }
 
 let lastDashboardPapers = null;
+// Обновляет сводку, диаграммы и последние статьи на экране обзора.
 function renderDashboard() {
   const error = document.getElementById('dashboard-error');
   error.hidden = !storageReadFailed;
@@ -655,6 +684,7 @@ function renderDashboard() {
   }
 }
 
+// Показывает выбранную статью в библиотеке с учётом текущих условий поиска.
 function showPaperInLibrary(id) {
   const paper = papers.find((entry) => entry.id === id);
   if (!paper) return false;
@@ -688,11 +718,13 @@ function showPaperInLibrary(id) {
   return true;
 }
 
+// Возвращает ключ категории без учёта регистра и крайних пробелов.
 function categoryKey(category) {
   const name = category.trim().toLocaleLowerCase('ru');
   return name ? `category:${name}` : 'missing';
 }
 
+// Обновляет варианты фильтра, сохраняя выбранное значение.
 function syncFilterOptions(select, options) {
   const selected = select.value;
   const previous = [...select.children];
@@ -703,6 +735,7 @@ function syncFilterOptions(select, options) {
   select.value = selected;
 }
 
+// Обновляет варианты статусов, годов и категорий из всей библиотеки.
 function updateFilterOptions() {
   syncFilterOptions(statusFilter, [['', 'Все статусы'], ...Object.entries(STATUSES)]);
   const years = new Set(papers.filter((p) => p.year !== null).map((p) => p.year));
@@ -726,6 +759,7 @@ function updateFilterOptions() {
     ...categoryOptions.map(([value, name]) => [value, `Категория: ${name}`])]);
 }
 
+// Проверяет соответствие статьи выбранным фильтрам.
 function matchesFilters(paper) {
   const statusMatches = !statusFilter.value || paper.status === statusFilter.value;
   const yearMatches = !yearFilter.value || (yearFilter.value === 'missing'
@@ -734,6 +768,7 @@ function matchesFilters(paper) {
   return statusMatches && yearMatches && categoryMatches;
 }
 
+// Подготавливает запросы поиска по библиотеке и записям.
 function searchCriteria() {
   return {
     library: normalizeDoi(librarySearch.value).toLocaleLowerCase('ru'),
@@ -741,7 +776,9 @@ function searchCriteria() {
   };
 }
 
+// Проверяет совпадения с запросами по библиографии и записям статьи.
 function matchesSearch(paper, criteria) {
+  // Ищет подготовленный запрос в строке без учёта регистра.
   const includes = (text, query) => text.toLocaleLowerCase('ru').includes(query);
   const libraryMatches = !criteria.library || [paper.title, normalizeDoi(paper.doi), paper.authors,
     paper.journal, ...paper.keywords].some((text) => includes(text, criteria.library));
@@ -750,6 +787,7 @@ function matchesSearch(paper, criteria) {
   return libraryMatches && recordsMatch;
 }
 
+// Сравнивает статьи по выбранному порядку сортировки.
 function compareViewEntries(a, b) {
   const first = a.paper;
   const second = b.paper;
@@ -774,6 +812,7 @@ function compareViewEntries(a, b) {
   return primary || second.addedAt - first.addedAt || a.index - b.index;
 }
 
+// Переставляет существующие карточки с сохранением фокуса и выделения.
 function arrangeCards(orderedCards) {
   const active = document.activeElement;
   const keepFocus = active && active.closest('.paper')?.parentElement === list;
@@ -790,6 +829,7 @@ function arrangeCards(orderedCards) {
   }
 }
 
+// Применяет новое условие библиотеки после проверки черновика редактора.
 function changeCondition(input, value) {
   const previous = acceptedConditions.get(input);
   if (value === previous) return true;
@@ -810,8 +850,9 @@ function readBibliography(currentId) {
   } else if (Array.from(values.title).length > 250) {
     errors.title = 'Название статьи не должно превышать 250 символов';
   }
+  const hasDoi = values.doi !== '';
   values.doi = normalizeDoi(values.doi);
-  if (values.doi !== '') {
+  if (hasDoi) {
     if (!isValidDoi(values.doi)) {
       errors.doi = 'DOI начинается с 10. и содержит /, например 10.1038/nature14539';
     } else if (papers.some((paper) => paper.id !== currentId && paper.doi.toLowerCase() === values.doi.toLowerCase())) {
@@ -863,17 +904,22 @@ function showFieldErrors(errors) {
   firstInvalidField?.focus();
 }
 
+// Считывает текущие значения полей формы статьи.
 function modalValues() {
   return { ...Object.fromEntries(Object.entries(addFields).map(([name, input]) => [name, input.value])), status: formStatus.value };
 }
 
+// Сравнивает текущий ввод с начальными значениями формы.
 function modalIsDirty() {
   return Boolean(modalSession && Object.entries(modalValues()).some(([name, value]) => value !== modalSession.initial[name]));
 }
 
+// Проверяет, изменена ли форма редактирования статьи.
 function editorIsDirty() { return Boolean(editor && modalIsDirty()); }
+// Запрашивает согласие на сброс несохранённых изменений редактора.
 function mayDiscardEditor() { return !editorIsDirty() || confirm(MODAL_DISCARD_QUESTION); }
 
+// Возвращает фокус к элементу, из которого открыли форму, или к доступной замене.
 function focusModalReturn(session, savedId = null) {
   if (!session) return;
   const saved = savedId && paperCard(savedId);
@@ -898,10 +944,12 @@ function finishPaperModal(restoreFocus = true, savedId = null) {
   if (restoreFocus) focusModalReturn(session, savedId);
 }
 
+// Закрывает форму редактирования, если она открыта.
 function closeEditor(restoreFocus = true) {
   if (editor) finishPaperModal(restoreFocus);
 }
 
+// Закрывает форму после проверки несохранённых изменений.
 function requestModalClose() {
   if (!modalSession) return true;
   if (modalIsDirty() && !confirm(MODAL_DISCARD_QUESTION)) return false;
@@ -909,6 +957,7 @@ function requestModalClose() {
   return true;
 }
 
+// Подготавливает и открывает форму в режиме добавления или редактирования.
 function beginPaperModal(mode, paper, button) {
   if (modalSession) {
     if (modalSession.mode === mode && modalSession.id === (paper?.id ?? null)) { titleInput.focus(); return true; }
@@ -933,8 +982,10 @@ function beginPaperModal(mode, paper, button) {
   return true;
 }
 
+// Открывает форму для новой статьи.
 function openAddPaperModal() { return beginPaperModal('add', null, addPaperShortcut); }
 
+// Находит статью и открывает форму с её данными.
 function openEditor(id, item, button) {
   const paper = papers.find(p => p.id === id);
   if (!paper) return false;
@@ -944,13 +995,17 @@ function openEditor(id, item, button) {
 // Общая проверка перед чтением и записью: не удаляем повреждённые записи молча.
 // Значения по умолчанию нужны старым статьям и не записываются при открытии.
 function preparePapers(data) {
+  // Проверяет наличие собственного свойства в сохранённой записи.
   const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+  // Проверяет, что значение представляет объект записи.
   const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+  // Прерывает обработку при нарушении структуры библиотеки.
   const requireValid = (condition) => {
     if (!condition) throw new Error('Неподдерживаемая структура библиотеки');
   };
   requireValid(Array.isArray(data));
   const ids = new Set();
+  // Резервирует существующий идентификатор после проверки его уникальности.
   const reserveId = (object) => {
     if (!has(object, 'id')) return;
     requireValid(typeof object.id === 'string' && object.id.trim().length > 0 && !ids.has(object.id));
@@ -981,6 +1036,7 @@ function preparePapers(data) {
     }
   }
 
+  // Создаёт и резервирует свободный идентификатор для старой записи.
   const missingId = () => {
     const base = newId();
     let id = base;
@@ -1008,6 +1064,7 @@ function preparePapers(data) {
   }));
 }
 
+// Загружает библиотеку из хранилища и отмечает ошибку чтения.
 function loadPapers() {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -1019,6 +1076,7 @@ function loadPapers() {
   }
 }
 
+// Проверяет и сохраняет новую версию библиотеки в браузере.
 function savePapers(nextPapers) {
   if (storageReadFailed) return false;
   try {
@@ -1033,15 +1091,18 @@ function savePapers(nextPapers) {
 
 const STORAGE_ERROR = 'Не удалось сохранить. Проверьте доступ к хранилищу браузера и свободное место, затем повторите попытку.';
 
+// Сохраняет изменения статьи по её идентификатору.
 function updatePaper(id, changes) {
   return savePapers(papers.map((p) => p.id === id ? { ...p, ...changes } : p));
 }
 
+// Выводит сообщение о записи и отмечает, является ли оно ошибкой.
 function recordMessage(element, message, isError = false) {
   element.textContent = message;
   element.dataset.error = String(isError);
 }
 
+// Проверяет, есть ли у статьи сохранённые выводы или цитаты.
 function hasRecords(paper) {
   return Boolean(paper.conclusions.trim() || paper.quotes.length);
 }
@@ -1091,6 +1152,7 @@ function updateRecordsView() {
   renderReadingList();
 }
 
+// Создаёт элемент цитаты с номером страницы и кнопкой удаления.
 function renderQuote(quote, paper, quoteList, status) {
   const item = document.createElement('li');
   item.className = 'quote-item';
@@ -1107,6 +1169,7 @@ function renderQuote(quote, paper, quoteList, status) {
   remove.className = 'btn-delete';
   remove.textContent = 'Удалить цитату';
   remove.setAttribute('aria-label', `Удалить цитату со страницы ${quote.page}`);
+  // Удаляет цитату из сохранённой статьи и возвращает фокус в список.
   remove.addEventListener('click', () => {
     const current = papers.find((p) => p.id === paper.id);
     if (!current) { recordMessage(status, 'Статья больше не найдена.', true); return; }
@@ -1125,6 +1188,7 @@ function renderQuote(quote, paper, quoteList, status) {
   return item;
 }
 
+// Создаёт редакторы выводов и цитат для статьи.
 function renderNotes(paper) {
   const existing = getNotesComponent(paper.id);
   if (existing) return existing.root;
@@ -1143,6 +1207,7 @@ function renderNotes(paper) {
   noteLabel.className = 'field';
   noteLabel.textContent = 'Выводы';
   const note = document.createElement('textarea');
+  note.name = 'conclusions';
   note.value = draft.conclusions;
   note.rows = 4;
   noteLabel.append(note);
@@ -1155,6 +1220,7 @@ function renderNotes(paper) {
   noteStatus.id = `note-status-${paper.id}`;
   noteStatus.setAttribute('role', 'status');
   note.setAttribute('aria-describedby', noteStatus.id);
+  // Синхронизирует черновик выводов и обновляет сообщение о сохранении.
   function syncNoteDraft() {
     getRecordDraft(paper.id);
     const current = papers.find(p => p.id === paper.id);
@@ -1164,10 +1230,12 @@ function renderNotes(paper) {
   note.addEventListener('input', syncNoteDraft);
   const clear = dashboardElement('button', 'btn btn-secondary note-clear', 'Очистить выводы');
   clear.type = 'button';
+  // Очищает черновик выводов после подтверждения.
   clear.addEventListener('click', () => {
     if (!note.value || !confirm('Очистить текст выводов? Изменение сохранится только после нажатия «Сохранить выводы».')) return;
     note.value = ''; syncNoteDraft(); note.focus();
   });
+  // Сохраняет выводы статьи и обновляет состояние черновика.
   noteForm.addEventListener('submit', (event) => {
     event.preventDefault();
     getRecordDraft(paper.id);
@@ -1194,6 +1262,7 @@ function renderNotes(paper) {
   quoteLabel.className = 'field';
   quoteLabel.textContent = 'Текст цитаты';
   const quoteText = document.createElement('textarea');
+  quoteText.name = 'quote-text';
   quoteText.value = draft.quoteText;
   quoteText.rows = 3;
   quoteLabel.append(quoteText);
@@ -1201,6 +1270,7 @@ function renderNotes(paper) {
   pageLabel.className = 'field';
   pageLabel.textContent = 'Номер страницы';
   const page = document.createElement('input');
+  page.name = 'quote-page';
   page.type = 'text';
   page.inputMode = 'numeric';
   page.placeholder = 'Например, 12';
@@ -1221,12 +1291,14 @@ function renderNotes(paper) {
   quotes.setAttribute('aria-label', `Цитаты статьи «${paper.title}»`);
   quotes.append(...paper.quotes.map((q) => renderQuote(q, paper, quotes, quoteStatus)));
   for (const field of [quoteText, page]) {
+    // Обновляет черновик цитаты при вводе текста или номера страницы.
     field.addEventListener('input', () => {
       getRecordDraft(paper.id);
       field.removeAttribute('aria-invalid');
       recordMessage(quoteStatus, workspaceOpen && detailPaperId === paper.id && (quoteText.value || page.value) ? 'Есть несохранённая цитата.' : '');
     });
   }
+  // Проверяет текст и страницу, затем сохраняет цитату.
   quoteForm.addEventListener('submit', (event) => {
     event.preventDefault();
     getRecordDraft(paper.id);
@@ -1272,6 +1344,7 @@ function renderNotes(paper) {
   return details;
 }
 
+// Создаёт идентификатор на основе времени и случайной части.
 function newId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
@@ -1285,10 +1358,12 @@ function normalizeDoi(raw) {
     .trim();
 }
 
+// Проверяет формат DOI после удаления префикса.
 function isValidDoi(doi) {
   return /^10\.\d+\/\S+$/.test(doi);
 }
 
+// Строит адрес статьи по сохранённому DOI.
 function doiLink(doi) {
   return 'https://doi.org/' + encodeURIComponent(doi).replace(/%2F/gi, '/');
 }
@@ -1296,6 +1371,7 @@ function doiLink(doi) {
 // Дата — ДД.ММ.ГГГГ по местному времени
 function formatDate(timestamp) {
   const d = new Date(timestamp);
+  // Дополняет день или месяц до двух цифр.
   const pad = (n) => String(n).padStart(2, '0');
   return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
 }
@@ -1311,6 +1387,7 @@ function clearHint() {
   hint.textContent = storageReadFailed ? STORAGE_READ_ERROR : '';
 }
 
+// Создаёт список выбора статуса чтения для статьи.
 function renderStatusSelect(paper) {
   const label = document.createElement('label');
   label.className = 'paper-status min-w-0 max-w-full';
@@ -1319,6 +1396,7 @@ function renderStatusSelect(paper) {
   text.textContent = 'Статус';
 
   const select = document.createElement('select');
+  select.name = 'reading-status';
   select.className = 'min-w-[44px]! max-w-full';
   select.dataset.id = paper.id;
   Object.entries(STATUSES).forEach(([value, name]) => {
@@ -1329,6 +1407,7 @@ function renderStatusSelect(paper) {
   return label;
 }
 
+// Создаёт кнопку удаления с доступным названием статьи.
 function renderDeleteButton(paper) {
   const button = document.createElement('button');
   button.type = 'button';
@@ -1339,6 +1418,7 @@ function renderDeleteButton(paper) {
   return button;
 }
 
+// Создаёт библиографический блок карточки или рабочей области.
 function renderBibliography(paper, workspace = false) {
   const bibliography = document.createElement('div');
   bibliography.className = 'paper-bibliography min-w-0';
@@ -1386,6 +1466,7 @@ function renderBibliography(paper, workspace = false) {
   return bibliography;
 }
 
+// Создаёт карточку статьи и связывает её с действиями библиотеки.
 function renderPaper(paper) {
   const item = document.createElement('li');
   item.className = 'paper min-w-0 rounded-material-md border border-solid border-outline-variant bg-surface-container-low text-on-surface shadow-elevation-1 border-l-[5px] border-l-on-secondary-container px-4 py-3.5 data-[status=reading]:border-l-on-reading-container data-[status=done]:border-l-on-tertiary-container data-[navigation-target=true]:outline-2 data-[navigation-target=true]:outline-offset-2 data-[navigation-target=true]:outline-primary';
@@ -1434,6 +1515,7 @@ function renderCounter() {
   counter.textContent = parts.join(' · ');
 }
 
+// Первоначально выводит карточки и обновляет представления библиотеки.
 function render() {
   list.replaceChildren(...papers.map(renderPaper));
   empty.hidden = papers.length > 0;
@@ -1569,6 +1651,7 @@ for (const [name, field] of Object.entries(checkedFields)) {
   input.addEventListener('input', () => changeCondition(input, input.value));
 });
 
+// Очищает строку поиска по библиотеке и возвращает в неё фокус.
 clearLibrarySearch.addEventListener('click', () => {
   if (changeCondition(librarySearch, '')) librarySearch.focus();
 });
@@ -1577,6 +1660,7 @@ clearLibrarySearch.addEventListener('click', () => {
   input.addEventListener('change', () => changeCondition(input, input.value));
 });
 
+// Сбрасывает поиск, фильтры и сортировку библиотеки.
 resetFilters.addEventListener('click', () => {
   if (conditionInputs.some((input) => input.value !== defaultConditionValue(input))) {
     if (!mayDiscardEditor()) return;
@@ -1590,6 +1674,7 @@ resetFilters.addEventListener('click', () => {
   librarySearch.focus();
 });
 
+// Выгружает сохранённые выводы и цитаты библиотеки в текстовый файл.
 downloadButton.addEventListener('click', () => {
   const withRecords = papers.filter(hasRecords);
   if (!withRecords.length) return;
@@ -1629,19 +1714,24 @@ dashboardNav.addEventListener('click', () => navigateToSection('dashboard'));
 addPaperShortcut.addEventListener('click', focusAddPaperForm);
 document.getElementById('paper-modal-close').addEventListener('click', requestModalClose);
 document.getElementById('paper-modal-cancel').addEventListener('click', requestModalClose);
+// Обрабатывает закрытие формы клавишей Escape с проверкой черновика.
 paperModal.addEventListener('cancel', event => { event.preventDefault(); requestModalClose(); });
 // Только жест, начавшийся и завершившийся на фоне: перетаскивание из поля не закрывает окно.
 let backdropPointer = false;
+// Проверяет, что указатель находится на фоне за границами диалога.
 function isModalBackdrop(event) {
   const rect = paperModal.getBoundingClientRect();
   return event.target === paperModal && (event.clientX < rect.left || event.clientX > rect.right
     || event.clientY < rect.top || event.clientY > rect.bottom);
 }
+// Запоминает, началось ли нажатие на фоне диалога.
 paperModal.addEventListener('pointerdown', event => { backdropPointer = isModalBackdrop(event); });
+// Закрывает форму, если нажатие началось и завершилось на фоне.
 paperModal.addEventListener('click', event => {
   if (backdropPointer && isModalBackdrop(event)) requestModalClose();
   backdropPointer = false;
 });
+// Предупреждает о риске потерять черновики при уходе со страницы.
 window.addEventListener('beforeunload', event => {
   if (hasUnsavedChanges()) { event.preventDefault(); event.returnValue = ''; }
 });

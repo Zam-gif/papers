@@ -62,14 +62,21 @@ function run() {
     assert.doesNotMatch(css, /max-width:\s*1480px|grid-template-columns:\s*312px/);
     assert.match(html, /class="library-workspace [^"]*\bgrid-cols-1\b/);
   });
-  test('form defines one mobile, two tablet and three desktop columns with wide title/keywords', () => {
-    assert.match(css, /\.form\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/);
-    assert.match(css, /@media\s*\(min-width:\s*768px\)\s*\{\s*\.form\s*\{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
-    assert.match(css, /@media\s*\(min-width:\s*1280px\)\s*\{\s*\.form\s*\{[^}]*repeat\(3, minmax\(0, 1fr\)\)/);
-    const app = open();
-    assert.match(app.elements.title.closest('label').className, /field-title/);
-    assert.match(app.elements.keywords.closest('label').className, /field-keywords/);
-    assert.match(css, /\.field-keywords\s*\{[^}]*grid-column:\s*span 2/);
+  test('modal has one column below 600px and two from 600px, with full-width title and keywords', () => {
+    const { elements } = open();
+    const fields = elements['paper-modal-fields'];
+    assert.match(css, /\.paper-modal-fields\s*\{[^}]*display:\s*grid\b/);
+    const columnClasses = fields.className.split(/\s+/).filter((name) => name.includes('grid-cols-'));
+    assert.deepEqual(columnClasses.sort(), ['grid-cols-1', 'min-[600px]:grid-cols-2']);
+
+    const titleField = elements.title.closest('.field-title');
+    assert.ok(titleField);
+    assert.equal(titleField.parentElement, fields);
+    assert.equal(titleField.querySelector('label').attributes.for, 'title');
+    const keywordsField = elements.keywords.closest('label');
+    assert.ok(keywordsField.className.split(/\s+/).includes('field-keywords'));
+    assert.equal(keywordsField.parentElement, fields);
+    assert.match(css, /\.paper-modal \.field-title,\s*\.paper-modal \.field-keywords\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/);
   });
   test('two searches share a grid and all four selects share the same filter grid', () => {
     const app = open(); const grid = app.elements['library-search'].closest('.search-grid');
