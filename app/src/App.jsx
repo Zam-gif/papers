@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import PaperCard from './components/PaperCard.jsx'
+import PaperForm from './components/PaperForm.jsx'
 import './App.css'
 
-const papers = [
+const initialPapers = [
   {
     id: 'a-mathematical-theory-of-communication',
     title: 'A Mathematical Theory of Communication',
@@ -27,13 +28,24 @@ const papers = [
 ]
 
 function App() {
+  const [papers, setPapers] = useState(initialPapers)
   const [arePapersVisible, setArePapersVisible] = useState(true)
+
+  function addPaper(fields) {
+    const paper = { ...fields, id: crypto.randomUUID(), status: 'toread' }
+    setPapers((previousPapers) => [...previousPapers, paper])
+    setArePapersVisible(true)
+  }
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 sm:px-8">
       <h1 className="mb-6 text-headline-small font-semibold text-primary sm:text-headline-large">
         Research Paper Tracker на React
       </h1>
+      <PaperForm onAdd={addPaper} />
+      <p className="mb-2 text-body-medium text-on-surface-variant" role="status">
+        Всего статей: {papers.length}
+      </p>
       <button
         type="button"
         className="mb-4 min-h-11 cursor-pointer rounded-material-sm bg-secondary-container px-4 font-medium text-on-secondary-container"
