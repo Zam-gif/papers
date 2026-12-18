@@ -368,10 +368,11 @@
         <input id="doi" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="10.1038/nature14539" aria-describedby="doi-error hint">
         <p id="doi-error" class="hint [overflow-wrap:anywhere]"></p>
       </div>
-      <label class="field">
-        <span class="label">Авторы</span>
-        <input id="authors" type="text" placeholder="Yann LeCun; Yoshua Bengio; Geoffrey Hinton">
-      </label>
+      <div class="field">
+        <label class="label" for="authors">Авторы</label>
+        <input id="authors" type="text" placeholder="Yann LeCun; Yoshua Bengio; Geoffrey Hinton" aria-describedby="authors-error hint">
+        <p id="authors-error" class="hint [overflow-wrap:anywhere]"></p>
+      </div>
       <div class="field">
         <label class="label" for="year">Год публикации</label>
         <input id="year" type="text" inputmode="numeric" placeholder="2015" aria-describedby="year-error hint">

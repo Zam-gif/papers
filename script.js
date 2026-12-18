@@ -75,7 +75,7 @@ const paperModal = document.getElementById('paper-modal');
 const modalBody = document.getElementById('paper-modal-body');
 const modalHeading = document.getElementById('paper-modal-heading');
 const formStatus = document.getElementById('paper-status');
-const checkedFields = { title: addFields.title, doi: addFields.doi, year: addFields.year, status: formStatus };
+const checkedFields = { title: addFields.title, doi: addFields.doi, authors: addFields.authors, year: addFields.year, status: formStatus };
 const fieldMessages = Object.fromEntries(Object.entries(checkedFields).map(([name, input]) => [
   name, document.getElementById(`${input.id}-error`),
 ]));
@@ -858,6 +858,9 @@ function readBibliography(currentId) {
     } else if (papers.some((paper) => paper.id !== currentId && paper.doi.toLowerCase() === values.doi.toLowerCase())) {
       errors.doi = 'Статья с таким DOI уже есть в списке';
     }
+  }
+  if (Array.from(values.authors).length > 200) {
+    errors.authors = 'Поле „Авторы“ не должно превышать 200 символов';
   }
   const currentYear = new Date().getFullYear();
   const year = values.year === '' ? null : Number(values.year);
