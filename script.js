@@ -1555,10 +1555,13 @@ function deletePaper(event) {
 list.addEventListener('click', deletePaper);
 detailContent.addEventListener('click', deletePaper);
 
-// Сохраняем очистку подсказки при начале редактирования её поля.
+// Обновляет только показанную ошибку изменённого поля.
 for (const [name, field] of Object.entries(checkedFields)) {
   field.addEventListener(name === 'status' ? 'change' : 'input', () => {
-    if (field.hasAttribute('aria-invalid')) setFieldError(name, '');
+    if (!field.hasAttribute('aria-invalid')) return;
+    const { errors } = readBibliography(editor?.id ?? null);
+    const message = errors?.[name] ?? '';
+    if (fieldMessages[name].textContent !== message) setFieldError(name, message);
   });
 }
 
