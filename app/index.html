@@ -1,12 +1,51 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>app</title>
+    <title>Research Paper Tracker на React</title>
+    <link rel="icon" href="data:," />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style type="text/tailwindcss">
+      @theme {
+        --color-primary: #1E40AF;
+        --color-surface: #FAF9FF;
+        --color-on-surface: #191B25;
+        --color-surface-container-low: #F4F3FC;
+        --color-on-surface-variant: #464955;
+        --color-outline-variant: #C5C7D4;
+        --color-secondary-container: #E6E9F6;
+        --color-on-secondary-container: #303950;
+        --color-tertiary-container: #D7F3E4;
+        --color-on-tertiary-container: #174533;
+        --color-reading-container: #FFE8C2;
+        --color-on-reading-container: #613700;
+        --color-shadow: #000000;
+
+        --font-app: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+
+        --text-headline-large: 2rem;
+        --text-headline-large--line-height: 2.5rem;
+        --text-headline-small: 1.5rem;
+        --text-headline-small--line-height: 2rem;
+        --text-title-large: 1.375rem;
+        --text-title-large--line-height: 1.75rem;
+        --text-body-medium: 0.875rem;
+        --text-body-medium--line-height: 1.25rem;
+        --text-body-medium--letter-spacing: 0.015625rem;
+        --text-label-medium: 0.75rem;
+        --text-label-medium--line-height: 1rem;
+        --text-label-medium--letter-spacing: 0.03125rem;
+        --text-label-medium--font-weight: 500;
+
+        --radius-material-sm: 8px;
+        --radius-material-md: 12px;
+        --shadow-elevation-1: 0 1px 2px 0 color-mix(in srgb, var(--color-shadow) 30%, transparent),
+          0 1px 3px 1px color-mix(in srgb, var(--color-shadow) 15%, transparent);
+      }
+    </style>
   </head>
-  <body>
+  <body class="min-h-screen bg-surface font-app text-on-surface">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
