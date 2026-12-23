@@ -6,7 +6,7 @@ const columns = [
 ]
 
 // На узком экране переносит подписи столбцов к значениям каждой строки.
-export default function PaperTable({ papers, onEdit, onDelete }) {
+export default function PaperTable({ papers, onOpen, onEdit, onDelete }) {
   return (
     <table aria-label="Публикации" className="block w-full table-fixed text-left text-sm wrap-anywhere xl:table">
       <thead className="max-xl:sr-only">
@@ -25,7 +25,7 @@ export default function PaperTable({ papers, onEdit, onDelete }) {
                 <span>{paper[name] || '—'}</span>
               </td>
             ))}
-            <PaperActions paper={paper} onEdit={onEdit} onDelete={onDelete} table />
+            <PaperActions onOpen={onOpen} paper={paper} onEdit={onEdit} onDelete={onDelete} table />
           </tr>
         ))}
       </tbody>

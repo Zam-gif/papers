@@ -4,7 +4,7 @@ import PaperActions from './PaperActions'
 const metadata = [['authors', 'Авторы'], ['year', 'Год публикации'], ['journal', 'Журнал'], ['category', 'Категория']]
 
 // Показывает библиографию, статус и дату добавления статьи.
-export default function PaperCard({ paper, onEdit, onDelete }) {
+export default function PaperCard({ paper, onOpen, onEdit, onDelete }) {
   const { title, doi, status, addedAt, keywords } = paper
   return (
     <Card data-status={status} className="min-w-0 gap-2 rounded-material-md border border-outline-variant border-l-[5px] border-l-on-secondary-container bg-surface-container-low p-4 text-on-surface shadow-elevation-1 ring-0 data-[status=reading]:border-l-on-reading-container data-[status=done]:border-l-on-tertiary-container">
@@ -17,7 +17,7 @@ export default function PaperCard({ paper, onEdit, onDelete }) {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <span className="mr-auto text-sm text-on-surface-variant">Добавлена {new Date(addedAt).toLocaleDateString('ru-RU')}</span>
-        <PaperActions paper={paper} onEdit={onEdit} onDelete={onDelete} />
+        <PaperActions onOpen={onOpen} paper={paper} onEdit={onEdit} onDelete={onDelete} />
       </div>
     </Card>
   )

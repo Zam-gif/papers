@@ -9,10 +9,11 @@ const colors = {
 }
 
 // Показывает статус и общие действия в карточке или строке таблицы.
-export default function PaperActions({ paper, onEdit, onDelete, table }) {
+export default function PaperActions({ paper, onOpen, onEdit, onDelete, table }) {
   const badge = <Badge className={colors[paper.status]}>{statuses[paper.status]}</Badge>
   const actions = (
     <div className="flex flex-wrap gap-2">
+      {onOpen && <Button className="min-h-11" onClick={event => onOpen(paper.id, event.currentTarget)}>Открыть статью</Button>}
       <Button className="min-h-11" variant="outline" aria-haspopup="dialog"
         onClick={event => onEdit(paper, event.currentTarget)}>Редактировать</Button>
       <Button className="min-h-11" variant="destructive" onClick={() => onDelete(paper)}>Удалить</Button>

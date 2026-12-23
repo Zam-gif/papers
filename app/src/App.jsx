@@ -29,6 +29,8 @@ const sections = [
 export default function App() {
   const [section, setSection] = useState(sections[0])
   const [papers, setPapers] = useState(loadPapers)
+  const [activeId, setActiveId] = useState(null)
+  const active = papers?.find(item => item.id === activeId)
   const [editor, setEditor] = useState(null)
 
   // Обновляет список на экране только после успешной записи в браузер.
@@ -38,6 +40,7 @@ export default function App() {
       ? papers.map(item => item.id === paper.id ? { ...item, ...values } : item)
       : [{ ...values, id: crypto.randomUUID(), addedAt: Date.now(), conclusions: '', quotes: [] }, ...papers]
     if (!persist(next)) return false
+    if (!paper) setActiveId(null)
     setSection(sections[1])
     setEditor(null)
     return true
@@ -56,9 +59,9 @@ export default function App() {
 
   return (
     <div className="grid min-h-screen grid-cols-1 grid-rows-[auto_1fr] lg:grid-cols-[248px_minmax(0,1fr)] lg:grid-rows-1">
-      <title>{section.title + ' — Research Paper Tracker'}</title>
+      <title>{(active?.title ?? section.title) + ' — Research Paper Tracker'}</title>
       <a href="#main-content" className="sr-only focus:fixed focus:top-2 focus:left-4 focus:z-20 focus:not-sr-only focus:rounded-lg focus:bg-primary focus:px-4 focus:py-3 focus:text-primary-foreground">К содержимому</a>
-      <Navigation sections={sections} current={section} onSelect={setSection} />
+      <Navigation sections={sections} current={section} onSelect={next => { setActiveId(null); setSection(next) }} />
       <div className="min-w-0">
         <header className="sticky top-0 z-10 flex min-h-[76px] flex-wrap items-center justify-between gap-3 border-b border-outline-variant bg-surface p-4 md:px-6 md:py-3">
           <div>
@@ -70,14 +73,23 @@ export default function App() {
           </Button>
         </header>
         <main id="main-content" tabIndex={-1} className="scroll-mt-36 p-4 pt-5 md:p-6">
-          <p className="text-xs font-semibold tracking-[.08em] text-on-surface-variant uppercase">{section.eyebrow}</p>
-          <h1 aria-live="polite" className="mt-1.5 mb-2 text-[clamp(1.65rem,2.5vw,2rem)] leading-tight tracking-tight">{section.title}</h1>
-          <p className="mb-5 max-w-[64ch] text-[.95rem] text-on-surface-variant">{section.description}</p>
+          <div hidden={!!active}>
+            <p className="text-xs font-semibold tracking-[.08em] text-on-surface-variant uppercase">{section.eyebrow}</p>
+            <h1 aria-live="polite" className="mt-1.5 mb-2 text-[clamp(1.65rem,2.5vw,2rem)] leading-tight tracking-tight">{section.title}</h1>
+            <p className="mb-5 max-w-[64ch] text-[.95rem] text-on-surface-variant">{section.description}</p>
+          </div>
           {!papers ? (
             <p role="alert">Не удалось прочитать сохранённую библиотеку. Запись заблокирована, чтобы не потерять данные. Проверьте хранилище и обновите страницу.</p>
           ) : (
             <div hidden={section.id !== 'library'}>
-              <PaperLibrary papers={papers} onDelete={paper => persist(papers.filter(item => item.id !== paper.id))} onEdit={(paper, opener) => setEditor({ paper, opener })} />
+              <PaperLibrary
+                active={active}
+                onOpen={setActiveId}
+                papers={papers}
+                onSave={changes => persist(papers.map(item => item === active ? { ...item, ...changes } : item))}
+                onDelete={paper => persist(papers.filter(item => item.id !== paper.id))}
+                onEdit={(paper, opener) => setEditor({ paper, opener })}
+              />
             </div>
           )}
           {papers && section.id !== 'library' && (papers.length ? (
