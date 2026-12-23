@@ -6,7 +6,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --color-primary: #1E40AF;
+  --color-primary-container: #DEE5FF;
+  --color-on-primary-container: #142B78;
   --color-surface: #FAF9FF;
   --color-on-surface: #191B25;
   --color-surface-container-low: #F4F3FC;
@@ -92,7 +93,7 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
+  --primary: #1E40AF;
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);

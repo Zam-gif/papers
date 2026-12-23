@@ -1,74 +1,53 @@
-import { useState } from 'react'
-import PaperCard from './components/PaperCard.jsx'
-import PaperForm from './components/PaperForm.jsx'
-import './App.css'
+﻿import { useState } from 'react'
+import { BookOpenText, LayoutDashboard, Library, Plus } from 'lucide-react'
+import { Button } from './components/ui/button'
+import Navigation from './components/Navigation'
+import EmptySection from './components/EmptySection'
 
-const initialPapers = [
+const sections = [
   {
-    id: 'a-mathematical-theory-of-communication',
-    title: 'A Mathematical Theory of Communication',
-    authors: 'Claude E. Shannon',
-    year: 1948,
-    status: 'toread',
+    id: 'dashboard', title: 'Обзор', icon: LayoutDashboard,
+    eyebrow: 'Исследовательская работа',
+    description: 'Ваша библиотека и прогресс чтения. Все показатели — по сохранённым публикациям.',
   },
   {
-    id: 'deep-learning',
-    title: 'Deep learning',
-    authors: 'Yann LeCun, Yoshua Bengio, Geoffrey Hinton',
-    year: 2015,
-    status: 'reading',
+    id: 'library', title: 'Библиотека', icon: Library,
+    eyebrow: 'Рабочая область',
+    description: 'Источники для вашей научной работы. От чтения — к собственным выводам.',
   },
   {
-    id: 'the-unreasonable-effectiveness-of-mathematics',
-    title: 'The Unreasonable Effectiveness of Mathematics in the Natural Sciences',
-    authors: 'Eugene P. Wigner',
-    year: 1960,
-    status: 'done',
+    id: 'reading', title: 'Список чтения', icon: BookOpenText,
+    eyebrow: 'Работа с источниками',
+    description: 'Все публикации по этапам чтения. Поиск и фильтры библиотеки не ограничивают эту доску.',
   },
 ]
 
-function App() {
-  const [papers, setPapers] = useState(initialPapers)
-  const [arePapersVisible, setArePapersVisible] = useState(true)
-
-  function addPaper(fields) {
-    const paper = { ...fields, id: crypto.randomUUID(), status: 'toread' }
-    setPapers((previousPapers) => [...previousPapers, paper])
-    setArePapersVisible(true)
-  }
+// Показывает выбранный раздел и общую панель приложения.
+export default function App() {
+  const [section, setSection] = useState(sections[0])
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 sm:px-8">
-      <h1 className="mb-6 text-headline-small font-semibold text-primary sm:text-headline-large">
-        Research Paper Tracker на React
-      </h1>
-      <PaperForm onAdd={addPaper} />
-      <p className="mb-2 text-body-medium text-on-surface-variant" role="status">
-        Всего статей: {papers.length}
-      </p>
-      <button
-        type="button"
-        className="mb-4 min-h-11 cursor-pointer rounded-material-sm bg-secondary-container px-4 font-medium text-on-secondary-container"
-        aria-expanded={arePapersVisible}
-        aria-controls="papers-list"
-        onClick={() => setArePapersVisible((wasVisible) => !wasVisible)}
-      >
-        {arePapersVisible ? 'Скрыть статьи' : 'Показать статьи'}
-      </button>
-      <ul id="papers-list" className={arePapersVisible ? 'grid gap-4' : 'hidden'} role="list">
-        {papers.map((paper) => (
-          <li key={paper.id}>
-            <PaperCard
-              title={paper.title}
-              authors={paper.authors}
-              year={paper.year}
-              status={paper.status}
-            />
-          </li>
-        ))}
-      </ul>
-    </main>
+    <div className="grid min-h-screen grid-cols-1 grid-rows-[auto_1fr] lg:grid-cols-[248px_minmax(0,1fr)] lg:grid-rows-1">
+      <title>{section.title + ' — Research Paper Tracker'}</title>
+      <a href="#main-content" className="sr-only focus:fixed focus:top-2 focus:left-4 focus:z-20 focus:not-sr-only focus:rounded-lg focus:bg-primary focus:px-4 focus:py-3 focus:text-primary-foreground">К содержимому</a>
+      <Navigation sections={sections} current={section} onSelect={setSection} />
+      <div className="min-w-0">
+        <header className="sticky top-0 z-10 flex min-h-[76px] flex-wrap items-center justify-between gap-3 border-b border-outline-variant bg-surface p-4 md:px-6 md:py-3">
+          <div>
+            <p className="font-semibold">Research Paper Tracker</p>
+            <p className="mt-1 text-[.78rem] text-on-surface-variant">Публикации, чтение и научные записи</p>
+          </div>
+          <Button disabled className="min-h-11 px-5 text-base disabled:opacity-100 max-[480px]:w-full">
+            <Plus aria-hidden="true" /> Добавить статью
+          </Button>
+        </header>
+        <main id="main-content" tabIndex={-1} className="scroll-mt-36 p-4 pt-5 md:p-6">
+          <p className="text-xs font-semibold tracking-[.08em] text-on-surface-variant uppercase">{section.eyebrow}</p>
+          <h1 aria-live="polite" className="mt-1.5 mb-2 text-[clamp(1.65rem,2.5vw,2rem)] leading-tight tracking-tight">{section.title}</h1>
+          <p className="mb-5 max-w-[64ch] text-[.95rem] text-on-surface-variant">{section.description}</p>
+          <EmptySection id={section.id} />
+        </main>
+      </div>
+    </div>
   )
 }
-
-export default App
