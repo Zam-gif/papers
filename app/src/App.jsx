@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { BookOpenText, LayoutDashboard, Library, Plus } from 'lucide-react'
 import { Button } from './components/ui/button'
 import PaperForm from './components/PaperForm'
@@ -37,14 +37,20 @@ export default function App() {
     const next = paper
       ? papers.map(item => item.id === paper.id ? { ...item, ...values } : item)
       : [{ ...values, id: crypto.randomUUID(), addedAt: Date.now(), conclusions: '', quotes: [] }, ...papers]
+    if (!persist(next)) return false
+    setSection(sections[1])
+    setEditor(null)
+    return true
+  }
+
+  // Записывает полную библиотеку перед обновлением экрана.
+  function persist(next) {
     try {
       localStorage.setItem('papers', JSON.stringify(next))
     } catch {
       return false
     }
     setPapers(next)
-    setSection(sections[1])
-    setEditor(null)
     return true
   }
 
@@ -69,15 +75,17 @@ export default function App() {
           <p className="mb-5 max-w-[64ch] text-[.95rem] text-on-surface-variant">{section.description}</p>
           {!papers ? (
             <p role="alert">Не удалось прочитать сохранённую библиотеку. Запись заблокирована, чтобы не потерять данные. Проверьте хранилище и обновите страницу.</p>
-          ) : section.id === 'library' ? (
-            <PaperLibrary papers={papers} onEdit={(paper, opener) => setEditor({ paper, opener })} />
-          ) : papers.length ? (
+          ) : (
+            <div hidden={section.id !== 'library'}>
+              <PaperLibrary papers={papers} onDelete={paper => persist(papers.filter(item => item.id !== paper.id))} onEdit={(paper, opener) => setEditor({ paper, opener })} />
+            </div>
+          )}
+          {papers && section.id !== 'library' && (papers.length ? (
             <p>В библиотеке публикаций: {papers.length}</p>
-          ) : <EmptySection id={section.id} />}
+          ) : <EmptySection id={section.id} />)}
           {editor && <PaperForm {...editor} papers={papers} onClose={() => setEditor(null)} onSave={savePaper} />}
         </main>
       </div>
     </div>
   )
 }
-

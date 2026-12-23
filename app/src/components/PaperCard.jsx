@@ -1,17 +1,10 @@
-﻿import { Card } from './ui/card'
-import { Badge } from './ui/badge'
-import { Button } from './ui/button'
-import { statuses } from '../lib/papers'
+import { Card } from './ui/card'
+import PaperActions from './PaperActions'
 
-const colors = {
-  toread: 'bg-secondary-container text-on-secondary-container',
-  reading: 'bg-reading-container text-on-reading-container',
-  done: 'bg-tertiary-container text-on-tertiary-container',
-}
 const metadata = [['authors', 'Авторы'], ['year', 'Год публикации'], ['journal', 'Журнал'], ['category', 'Категория']]
 
 // Показывает библиографию, статус и дату добавления статьи.
-export default function PaperCard({ paper, onEdit }) {
+export default function PaperCard({ paper, onEdit, onDelete }) {
   const { title, doi, status, addedAt, keywords } = paper
   return (
     <Card data-status={status} className="min-w-0 gap-2 rounded-material-md border border-outline-variant border-l-[5px] border-l-on-secondary-container bg-surface-container-low p-4 text-on-surface shadow-elevation-1 ring-0 data-[status=reading]:border-l-on-reading-container data-[status=done]:border-l-on-tertiary-container">
@@ -24,8 +17,7 @@ export default function PaperCard({ paper, onEdit }) {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <span className="mr-auto text-sm text-on-surface-variant">Добавлена {new Date(addedAt).toLocaleDateString('ru-RU')}</span>
-        <Badge className={colors[status]}>{statuses[status]}</Badge>
-        <Button className="min-h-11" variant="outline" aria-haspopup="dialog" onClick={event => onEdit(paper, event.currentTarget)}>Редактировать</Button>
+        <PaperActions paper={paper} onEdit={onEdit} onDelete={onDelete} />
       </div>
     </Card>
   )
