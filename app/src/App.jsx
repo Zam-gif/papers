@@ -5,7 +5,7 @@ import PaperForm from './components/PaperForm'
 import PaperLibrary from './components/Library'
 import { loadPapers } from './lib/papers'
 import Navigation from './components/Navigation'
-import EmptySection from './components/EmptySection'
+import Overview from './components/Overview'
 
 const sections = [
   {
@@ -92,9 +92,12 @@ export default function App() {
               />
             </div>
           )}
-          {papers && section.id !== 'library' && (papers.length ? (
-            <p>В библиотеке публикаций: {papers.length}</p>
-          ) : <EmptySection id={section.id} />)}
+          {papers && section.id !== 'library' && (
+            <Overview papers={papers} reading={section.id === 'reading'}
+              onOpen={id => { setSection(sections[1]); setActiveId(id) }}
+              onStatus={(paper, status) => persist(papers.map(item => item === paper ? { ...item, status } : item))}
+            />
+          )}
           {editor && <PaperForm {...editor} papers={papers} onClose={() => setEditor(null)} onSave={savePaper} />}
         </main>
       </div>

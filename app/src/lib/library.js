@@ -11,7 +11,7 @@ const sorts = [
 ]
 
 // Объединяет категории независимо от регистра и пробелов по краям.
-function categoryKey(value) {
+export function categoryKey(value) {
   return value?.trim() ? 'category:' + value.trim().toLocaleLowerCase('ru') : 'missing'
 }
 
