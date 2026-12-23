@@ -1,33 +1,32 @@
-const readingStatuses = {
-  toread: {
-    label: 'Прочитать',
-    colors: 'bg-secondary-container text-on-secondary-container',
-  },
-  reading: {
-    label: 'Читаю',
-    colors: 'bg-reading-container text-on-reading-container',
-  },
-  done: {
-    label: 'Прочитано',
-    colors: 'bg-tertiary-container text-on-tertiary-container',
-  },
+﻿import { Card } from './ui/card'
+import { Badge } from './ui/badge'
+import { Button } from './ui/button'
+import { statuses } from '../lib/papers'
+
+const colors = {
+  toread: 'bg-secondary-container text-on-secondary-container',
+  reading: 'bg-reading-container text-on-reading-container',
+  done: 'bg-tertiary-container text-on-tertiary-container',
 }
+const metadata = [['authors', 'Авторы'], ['year', 'Год публикации'], ['journal', 'Журнал'], ['category', 'Категория']]
 
-export default function PaperCard({ title, authors, year, status }) {
-  const { label, colors } = readingStatuses[status]
-
+// Показывает библиографию, статус и дату добавления статьи.
+export default function PaperCard({ paper, onEdit }) {
+  const { title, doi, status, addedAt, keywords } = paper
   return (
-    <article className="grid gap-2 rounded-material-md border border-outline-variant bg-surface-container-low p-4 shadow-elevation-1 sm:p-6">
-      <h2 className="text-title-large wrap-anywhere">{title}</h2>
-      <p className="text-body-medium text-on-surface-variant wrap-anywhere">{authors}</p>
-      <div className="flex flex-wrap items-center gap-2">
-        <time className="text-body-medium text-on-surface-variant" dateTime={String(year)}>
-          {year}
-        </time>
-        <span className={`rounded-material-sm px-2 py-1 text-label-medium ${colors}`}>
-          {label}
-        </span>
+    <Card data-status={status} className="min-w-0 gap-2 rounded-material-md border border-outline-variant border-l-[5px] border-l-on-secondary-container bg-surface-container-low p-4 text-on-surface shadow-elevation-1 ring-0 data-[status=reading]:border-l-on-reading-container data-[status=done]:border-l-on-tertiary-container">
+      <h3 className="text-base font-semibold wrap-anywhere">{title}</h3>
+      <div className="text-sm wrap-anywhere text-on-surface-variant">
+        {doi ? <p>DOI: <a className="inline-flex min-h-11 max-w-full items-center text-primary underline" target="_blank" rel="noopener"
+          href={'https://doi.org/' + encodeURIComponent(doi).replace(/%2F/gi, '/')}>{doi}</a></p> : 'DOI не указан'}
+        {metadata.map(([name, label]) => paper[name] ? <p key={name}>{label}: {paper[name]}</p> : null)}
+        {keywords?.length > 0 && <p>Ключевые слова: {keywords.join(', ')}</p>}
       </div>
-    </article>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="mr-auto text-sm text-on-surface-variant">Добавлена {new Date(addedAt).toLocaleDateString('ru-RU')}</span>
+        <Badge className={colors[status]}>{statuses[status]}</Badge>
+        <Button className="min-h-11" variant="outline" aria-haspopup="dialog" onClick={event => onEdit(paper, event.currentTarget)}>Редактировать</Button>
+      </div>
+    </Card>
   )
 }

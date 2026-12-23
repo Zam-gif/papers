@@ -9,20 +9,6 @@ const panel = 'gap-2 rounded-material-md border border-outline-variant bg-surfac
 
 // Показывает подсказки и нулевые показатели пустой библиотеки.
 export default function EmptySection({ id }) {
-  if (id === 'library') {
-    return (
-      <div className="grid gap-4">
-        <Card className={panel}>
-          <h2 className="text-xs font-semibold tracking-wider text-on-surface-variant uppercase">Статистика библиотеки</h2>
-          <p>Всего: 0 · Прочитать: 0 · Читаю: 0 · Прочитано: 0</p>
-        </Card>
-        <h2 className="text-title-large">Публикации</h2>
-        <p className="text-on-surface-variant">Список пуст — добавьте первую статью.</p>
-        <p className="text-sm text-on-surface-variant">Пока нет сохранённых записей.</p>
-      </div>
-    )
-  }
-
   return (
     <div className="grid gap-4 text-on-surface-variant">
       {id === 'dashboard' && (
@@ -66,3 +52,5 @@ export default function EmptySection({ id }) {
     </div>
   )
 }
+
+

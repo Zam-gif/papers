@@ -1,6 +1,9 @@
 ﻿import { useState } from 'react'
 import { BookOpenText, LayoutDashboard, Library, Plus } from 'lucide-react'
 import { Button } from './components/ui/button'
+import PaperForm from './components/PaperForm'
+import PaperLibrary from './components/Library'
+import { loadPapers } from './lib/papers'
 import Navigation from './components/Navigation'
 import EmptySection from './components/EmptySection'
 
@@ -25,6 +28,25 @@ const sections = [
 // Показывает выбранный раздел и общую панель приложения.
 export default function App() {
   const [section, setSection] = useState(sections[0])
+  const [papers, setPapers] = useState(loadPapers)
+  const [editor, setEditor] = useState(null)
+
+  // Обновляет список на экране только после успешной записи в браузер.
+  function savePaper(values) {
+    const { paper } = editor
+    const next = paper
+      ? papers.map(item => item.id === paper.id ? { ...item, ...values } : item)
+      : [{ ...values, id: crypto.randomUUID(), addedAt: Date.now(), conclusions: '', quotes: [] }, ...papers]
+    try {
+      localStorage.setItem('papers', JSON.stringify(next))
+    } catch {
+      return false
+    }
+    setPapers(next)
+    setSection(sections[1])
+    setEditor(null)
+    return true
+  }
 
   return (
     <div className="grid min-h-screen grid-cols-1 grid-rows-[auto_1fr] lg:grid-cols-[248px_minmax(0,1fr)] lg:grid-rows-1">
@@ -37,7 +59,7 @@ export default function App() {
             <p className="font-semibold">Research Paper Tracker</p>
             <p className="mt-1 text-[.78rem] text-on-surface-variant">Публикации, чтение и научные записи</p>
           </div>
-          <Button disabled className="min-h-11 px-5 text-base disabled:opacity-100 max-[480px]:w-full">
+          <Button disabled={!papers} aria-haspopup="dialog" onClick={event => setEditor({ opener: event.currentTarget })} className="min-h-11 px-5 text-base disabled:opacity-100 max-[480px]:w-full">
             <Plus aria-hidden="true" /> Добавить статью
           </Button>
         </header>
@@ -45,9 +67,17 @@ export default function App() {
           <p className="text-xs font-semibold tracking-[.08em] text-on-surface-variant uppercase">{section.eyebrow}</p>
           <h1 aria-live="polite" className="mt-1.5 mb-2 text-[clamp(1.65rem,2.5vw,2rem)] leading-tight tracking-tight">{section.title}</h1>
           <p className="mb-5 max-w-[64ch] text-[.95rem] text-on-surface-variant">{section.description}</p>
-          <EmptySection id={section.id} />
+          {!papers ? (
+            <p role="alert">Не удалось прочитать сохранённую библиотеку. Запись заблокирована, чтобы не потерять данные. Проверьте хранилище и обновите страницу.</p>
+          ) : section.id === 'library' ? (
+            <PaperLibrary papers={papers} onEdit={(paper, opener) => setEditor({ paper, opener })} />
+          ) : papers.length ? (
+            <p>В библиотеке публикаций: {papers.length}</p>
+          ) : <EmptySection id={section.id} />}
+          {editor && <PaperForm {...editor} papers={papers} onClose={() => setEditor(null)} onSave={savePaper} />}
         </main>
       </div>
     </div>
   )
 }
+
