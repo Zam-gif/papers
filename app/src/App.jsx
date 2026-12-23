@@ -68,7 +68,7 @@ export default function App() {
             <p className="font-semibold">Research Paper Tracker</p>
             <p className="mt-1 text-[.78rem] text-on-surface-variant">Публикации, чтение и научные записи</p>
           </div>
-          <Button disabled={!papers} aria-haspopup="dialog" onClick={event => setEditor({ opener: event.currentTarget })} className="min-h-11 px-5 text-base disabled:opacity-100 max-[480px]:w-full">
+          <Button size="xl" disabled={!papers} aria-haspopup="dialog" onClick={event => setEditor({ opener: event.currentTarget })} className="disabled:opacity-100 max-[480px]:w-full">
             <Plus aria-hidden="true" /> Добавить статью
           </Button>
         </header>
